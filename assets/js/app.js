@@ -2726,6 +2726,93 @@
   }
 
   /* ---------------------------------------------------------------------
+     PAGE - RESOURCES  (downloads, PDFs and reference links)
+     --------------------------------------------------------------------- */
+  function renderResources() {
+    const manifestList = [
+      {"file":"StudentOutputs.csv","usedBy":"exp1-a","what":"Student table written by to_csv(), then read back"},
+      {"file":"Student.json","usedBy":"exp1-b","what":"Student table written by to_json(orient='records')"},
+      {"file":"Student.xlsx","usedBy":"exp1-c","what":"Student table written by to_excel()"},
+      {"file":"Engineer.db","usedBy":"exp2-b","what":"SQLite database, table Engineers"},
+      {"file":"ds_experiment2b.db","usedBy":"exp2-b","what":"SQLite database, table Engineers (earlier run)"},
+      {"file":"StudentsOutputs.csv","usedBy":"exp1-a","what":"An earlier run of the same CSV export"},
+      {"file":"iris.csv","usedBy":"exp5-a","what":"Fisher's Iris measurements, used by experiment 5A"}
+    ];
+    const downloads = manifestList.map(function (d) {
+      return (
+        '<article class="card card--pad">' +
+          '<p class="eyebrow">Data file</p>' +
+          '<h2 class="sec-title" style="margin:0">' + esc(d.file) + "</h2>" +
+          '<p class="sec-sub">' + esc(d.what) + "</p>" +
+          '<div class="meta-row"><span class="chip">Used by ' + esc(d.usedBy) + "</span>" +
+            '<a class="chip chip--accent" href="assets/downloads/' + esc(d.file) + '" download>Download</a></div>' +
+        "</article>"
+      );
+    }).join("");
+
+    const pdfs = modules.map(function (m) {
+      return m.pdf
+        ? '<article class="card card--pad">' +
+            '<p class="eyebrow">Module ' + esc(String(m.number)) + "</p>" +
+            '<h2 class="sec-title" style="margin:0">' + esc(m.title) + "</h2>" +
+            '<p class="sec-sub">Module document (PDF).</p>' +
+            '<div class="meta-row"><a class="chip chip--accent" href="' + esc(m.pdf) + '" target="_blank" rel="noopener">Open PDF</a></div>' +
+          "</article>"
+        : "";
+    }).join("");
+
+    return (
+      '<div class="page stack">' +
+        crumb([{ label: "Home", href: "#/" }, { label: "Resources" }]) +
+        '<section class="card card--pad">' +
+          '<p class="eyebrow">' + esc(laboratory.name) + "</p>" +
+          '<h1 class="preview-title"><span class="hl">Resources</span></h1>' +
+          '<p class="sec-sub">Downloads, module PDFs and reference files used across the laboratory.</p>' +
+          '<div class="meta-row">' +
+            '<span class="chip">' + plural(manifestList.length, "file") + "</span>" +
+            '<span class="chip">' + plural(modules.length, "module PDF") + "</span>" +
+          "</div>" +
+        "</section>" +
+        '<h2 class="sec-title">Downloads</h2>' +
+        '<div class="exp-grid">' + (downloads || "<p class=\"muted\">No downloads listed.</p>") + "</div>" +
+        '<h2 class="sec-title">Module documents</h2>' +
+        '<div class="exp-grid">' + (pdfs || "<p class=\"muted\">No module PDFs listed.</p>") + "</div>" +
+      "</div>"
+    );
+  }
+
+  /* ---------------------------------------------------------------------
+     PAGE - PROJECTS  (experiment projects overview)
+     --------------------------------------------------------------------- */
+  function renderProjects() {
+    const cards = experiments.map(function (e) {
+      return (
+        '<article class="card card--pad">' +
+          '<p class="eyebrow">Experiment ' + esc(String(e.id)) + "</p>" +
+          '<h2 class="sec-title" style="margin:0">' + esc(e.name) + "</h2>" +
+          '<p class="sec-sub">' + esc(e.tagline || "") + "</p>" +
+          '<div class="meta-row">' +
+            '<a class="chip chip--accent" href="#/experiment/' + esc(String(e.id)) + '" data-link>Open</a>' +
+            (e.githubLink ? '<a class="chip" href="' + esc(e.githubLink) + '" target="_blank" rel="noopener">GitHub</a>' : "") +
+          "</div>" +
+        "</article>"
+      );
+    }).join("");
+    return (
+      '<div class="page stack">' +
+        crumb([{ label: "Home", href: "#/" }, { label: "Projects" }]) +
+        '<section class="card card--pad">' +
+          '<p class="eyebrow">' + esc(laboratory.name) + "</p>" +
+          '<h1 class="preview-title"><span class="hl">Projects</span></h1>' +
+          '<p class="sec-sub">Laboratory experiments and case studies available in this website.</p>' +
+          '<div class="meta-row"><span class="chip">' + plural(experiments.length, "project") + "</span></div>" +
+        "</section>" +
+        '<div class="exp-grid">' + cards + "</div>" +
+      "</div>"
+    );
+  }
+
+  /* ---------------------------------------------------------------------
      6. RENDER CONTROLLER
      --------------------------------------------------------------------- */
   function render() {
@@ -2791,6 +2878,16 @@
         pageTitle = "Tools - " + laboratory.name;
         break;
 
+      case "resources":
+        view.innerHTML = renderResources();
+        pageTitle = "Resources - " + laboratory.name;
+        break;
+
+      case "projects":
+        view.innerHTML = renderProjects();
+        pageTitle = "Projects - " + laboratory.name;
+        break;
+
       case "experiment": {
         const exp = findExperiment(route.id);
         if (!exp) { view.innerHTML = notFound(); break; }
@@ -2849,6 +2946,9 @@
     else if (route.name === "codelab") active = "codelab";
     else if (route.name === "modules") active = "modules";
     else if (route.name === "tools") active = "tools";
+    else if (route.name === "resources") active = "resources";
+    else if (route.name === "projects") active = "projects";
+    else if (route.name === "student") active = "student";
     else if (route.name === "experiment" || route.name === "overview" || route.name === "section") active = "catalogue";
     $$(".topnav__link").forEach(function (link) {
       const on = link.getAttribute("data-nav") === active;

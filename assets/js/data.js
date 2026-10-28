@@ -466,6 +466,209 @@ var experiments = [
         "outputImage": ""
       }
     ]
+  },
+  {
+    "id": 8,
+    "name": "Web Scraping and Sentiment Analysis of Product Reviews",
+    "tagline": "Scrape product reviews from HTML and classify them as positive, negative or neutral.",
+    "previewVideo": "",
+    "youtubeVideo": "",
+    "youtubeLink": "",
+    "videoSearchQuery": "",
+    "githubLink": "",
+    "sourcePath": "",
+    "sourceFiles": [],
+    "tools": ["Python", "pandas", "re"],
+    "objective": "To scrape product reviews from a static HTML page and perform a simple lexicon-based sentiment analysis.",
+    "summary": "Part A extracts product, review text and rating from a small HTML document using regular expressions. Part B builds a DataFrame and labels each review as positive, negative or neutral using a keyword lexicon, then summarises the results per product.",
+    "output": "Extracts six reviews and reports sentiment counts per product.",
+    "sections": [
+      {
+        "id": "a",
+        "letter": "A",
+        "title": "Scraping reviews from HTML",
+        "youtubeVideo": "",
+        "video": "",
+        "code": `import re
+import pandas as pd
+
+html = """
+<div class="review"><span class="product">Phone X</span><p class="text">Great battery and camera. Highly recommended!</p><span class="rating">5</span></div>
+<div class="review"><span class="product">Phone X</span><p class="text">Poor build quality and battery drains fast.</p><span class="rating">2</span></div>
+<div class="review"><span class="product">Phone X</span><p class="text">Good value for money and decent performance.</p><span class="rating">4</span></div>
+<div class="review"><span class="product">Laptop Y</span><p class="text">Excellent display and fast processor. Love it.</p><span class="rating">5</span></div>
+<div class="review"><span class="product">Laptop Y</span><p class="text">Disappointing keyboard and slow boot time.</p><span class="rating">2</span></div>
+<div class="review"><span class="product">Laptop Y</span><p class="text">Average machine, nothing special.</p><span class="rating">3</span></div>
+"""
+
+reviews = []
+for block in re.findall(r'<div class="review">(.*?)</div>', html, re.S):
+    product = re.search(r'<span class="product">(.*?)</span>', block).group(1)
+    text = re.search(r'<p class="text">(.*?)</p>', block).group(1)
+    rating = int(re.search(r'<span class="rating">(.*?)</span>', block).group(1))
+    reviews.append({"product": product, "text": text, "rating": rating})
+
+df = pd.DataFrame(reviews)
+print("Scraped reviews:")
+print(df.to_string(index=False))`,
+        "notes": "WHAT THIS DOES\nParses a static HTML string with regular expressions and builds a DataFrame of product reviews.",
+        "outputImage": ""
+      },
+      {
+        "id": "b",
+        "letter": "B",
+        "title": "Sentiment analysis of the reviews",
+        "youtubeVideo": "",
+        "video": "",
+        "code": `import pandas as pd
+
+df = pd.DataFrame([
+    {"product": "Phone X", "text": "Great battery and camera. Highly recommended!", "rating": 5},
+    {"product": "Phone X", "text": "Poor build quality and battery drains fast.", "rating": 2},
+    {"product": "Phone X", "text": "Good value for money and decent performance.", "rating": 4},
+    {"product": "Laptop Y", "text": "Excellent display and fast processor. Love it.", "rating": 5},
+    {"product": "Laptop Y", "text": "Disappointing keyboard and slow boot time.", "rating": 2},
+    {"product": "Laptop Y", "text": "Average machine, nothing special.", "rating": 3},
+])
+
+positive = {"great", "good", "excellent", "recommended", "fast", "love", "best", "decent", "value"}
+negative = {"poor", "bad", "drains", "worst", "disappointing", "slow", "average"}
+
+def sentiment(text):
+    words = set(text.lower().replace(".", "").split())
+    score = len(words & positive) - len(words & negative)
+    if score > 0:
+        return "positive"
+    if score < 0:
+        return "negative"
+    return "neutral"
+
+df["sentiment"] = df["text"].apply(sentiment)
+print(df[["product", "rating", "sentiment"]].to_string(index=False))
+print()
+print("Sentiment counts by product:")
+print(df.groupby(["product", "sentiment"]).size().unstack(fill_value=0))`,
+        "notes": "WHAT THIS DOES\nLabels each review with a small keyword lexicon and summarises sentiment per product.",
+        "outputImage": ""
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "name": "Case Study: Customer Personality Analysis",
+    "tagline": "Segment customers by income, spending and demographics.",
+    "previewVideo": "",
+    "youtubeVideo": "",
+    "youtubeLink": "",
+    "videoSearchQuery": "",
+    "githubLink": "",
+    "sourcePath": "",
+    "sourceFiles": [],
+    "tools": ["Python", "pandas", "matplotlib"],
+    "objective": "To analyse customer personality data and group customers into spending segments.",
+    "summary": "Builds a small customer dataset, profiles it with describe(), creates spending segments with pd.cut(), and compares average income, age and spending per segment with a bar chart.",
+    "output": "Shows per-segment averages and a spending distribution chart.",
+    "sections": [
+      {
+        "id": "a",
+        "letter": "A",
+        "title": "Customer data profiling and segmentation",
+        "youtubeVideo": "",
+        "video": "",
+        "code": `import pandas as pd
+import matplotlib.pyplot as plt
+
+df = pd.DataFrame({
+    "CustomerID": range(1, 11),
+    "Age": [23, 35, 45, 29, 52, 40, 31, 48, 27, 38],
+    "Income": [25000, 45000, 60000, 32000, 75000, 50000, 38000, 68000, 30000, 52000],
+    "Spending": [15, 42, 65, 25, 80, 55, 30, 72, 20, 48],
+    "Education": ["Graduate", "Graduate", "Postgraduate", "Graduate", "Postgraduate",
+                  "Graduate", "Graduate", "Postgraduate", "Graduate", "Postgraduate"]
+})
+
+print("Customer data:")
+print(df.to_string(index=False))
+print()
+print("Summary:")
+print(df.describe())
+
+df["Segment"] = pd.cut(df["Spending"], bins=[0, 30, 60, 100],
+                       labels=["Low", "Medium", "High"])
+print()
+print("Segment averages:")
+print(df.groupby("Segment").agg({"Age": "mean", "Income": "mean",
+                                "Spending": "mean", "CustomerID": "count"}))
+
+counts = df["Segment"].value_counts().sort_index()
+counts.plot(kind="bar", color=["#2dd4bf", "#38bdf8", "#818cf8"])
+plt.title("Customers by spending segment")
+plt.xlabel("Segment")
+plt.ylabel("Number of customers")
+plt.tight_layout()
+plt.show()`,
+        "notes": "WHAT THIS DOES\nProfiles a small customer dataset, segments by spending, and plots segment sizes.",
+        "outputImage": ""
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "name": "Case Study: Text Emotion Detection",
+    "tagline": "Detect emotions in short text messages using a keyword lexicon.",
+    "previewVideo": "",
+    "youtubeVideo": "",
+    "youtubeLink": "",
+    "videoSearchQuery": "",
+    "githubLink": "",
+    "sourcePath": "",
+    "sourceFiles": [],
+    "tools": ["Python", "pandas", "re"],
+    "objective": "To detect the dominant emotion in short text messages using a keyword-based approach.",
+    "summary": "Loads a set of messages, counts emotion keywords for joy, sadness, anger and fear, and assigns the dominant emotion to each message.",
+    "output": "Prints each message with its detected emotion and a summary count.",
+    "sections": [
+      {
+        "id": "a",
+        "letter": "A",
+        "title": "Emotion detection with a keyword lexicon",
+        "youtubeVideo": "",
+        "video": "",
+        "code": `import re
+import pandas as pd
+
+messages = [
+    "I am so happy and excited about the results!",
+    "This is terrible, I feel sad and disappointed.",
+    "I am furious about the delay and angry with support.",
+    "The dark room makes me feel scared and anxious.",
+    "What a joyful day, full of love and laughter.",
+    "I feel lonely and down today."
+]
+
+emotion_words = {
+    "joy": {"happy", "excited", "joyful", "love", "laughter", "great"},
+    "sadness": {"sad", "disappointed", "lonely", "down", "terrible"},
+    "anger": {"furious", "angry", "mad", "hate"},
+    "fear": {"scared", "anxious", "afraid", "fear"}
+}
+
+def detect(text):
+    words = set(re.findall(r"[a-z]+", text.lower()))
+    scores = {emo: len(words & kws) for emo, kws in emotion_words.items()}
+    best = max(scores, key=scores.get)
+    return best if scores[best] > 0 else "neutral"
+
+df = pd.DataFrame({"message": messages})
+df["emotion"] = df["message"].apply(detect)
+print(df.to_string(index=False))
+print()
+print("Emotion counts:")
+print(df["emotion"].value_counts())`,
+        "notes": "WHAT THIS DOES\nDetects a dominant emotion per message using keyword sets and prints counts.",
+        "outputImage": ""
+      }
+    ]
   }
 ];
 
@@ -552,14 +755,14 @@ var tools = [
     name: "Python",
     definition: "The general-purpose programming language every experiment is written in.",
     use: "All experiment source is plain Python; the Code Run page executes it in the browser.",
-    experiments: [1, 2, 3, 4, 5, 6, 7]
+    experiments: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
   },
   {
     kind: "Library",
     name: "Pandas",
     definition: "The DataFrame library for tabular data in Python.",
     use: "Creates, inspects, exports, cleans, reshapes, merges and groups the data in every experiment.",
-    experiments: [1, 2, 3, 4, 5, 6, 7]
+    experiments: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
   },
   {
     kind: "Library",
