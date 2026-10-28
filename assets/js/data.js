@@ -556,58 +556,87 @@ print(df.groupby(["product", "sentiment"]).size().unstack(fill_value=0))`,
   {
     "id": 9,
     "name": "Case Study: Customer Personality Analysis",
-    "tagline": "Segment customers by income, spending and demographics.",
+    "tagline": "Segment customers with K-Means clustering and turn segments into marketing strategies.",
     "previewVideo": "",
     "youtubeVideo": "",
     "youtubeLink": "",
     "videoSearchQuery": "",
-    "githubLink": "",
+    "githubLink": "https://github.com/jaisimha16",
     "sourcePath": "",
     "sourceFiles": [],
-    "tools": ["Python", "pandas", "matplotlib"],
-    "objective": "To analyse customer personality data and group customers into spending segments.",
-    "summary": "Builds a small customer dataset, profiles it with describe(), creates spending segments with pd.cut(), and compares average income, age and spending per segment with a bar chart.",
-    "output": "Shows per-segment averages and a spending distribution chart.",
+    "tools": ["Python", "Pandas", "Matplotlib", "Seaborn", "Scikit-learn"],
+    "objective": "To analyze customer data and identify different customer segments based on income, age, spending habits, purchasing behaviour and preferences, so that a business can target the right customers, improve products and increase sales while reducing marketing cost.",
+    "summary": "Analyzes customer segments from purchasing behaviour using the K-Means clustering algorithm. Covers data collection, cleaning, exploratory analysis, clustering with the Elbow Method and Silhouette Score, segment interpretation and targeted marketing strategies.",
+    "output": "Section A - a scatter plot of customer segments coloured by cluster. Section B - the Elbow plot of inertia versus K and the silhouette scores for K = 2 to 7.",
     "sections": [
       {
         "id": "a",
         "letter": "A",
-        "title": "Customer data profiling and segmentation",
+        "title": "KMeans clustering on Mall Customers",
+        "youtubeVideo": "",
+        "video": "",
+        "code": `import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+from sklearn.cluster import KMeans
+
+url = "https://raw.githubusercontent.com/selva86/datasets/master/Mall_Customers.csv"
+df = pd.read_csv(url)
+
+X = df[["Annual Income (k$)", "Spending Score (1-100)"]]
+
+kmeans = KMeans(n_clusters=5, random_state=0)
+df["Cluster"] = kmeans.fit_predict(X)
+
+sns.scatterplot(data=df, x="Annual Income (k$)", y="Spending Score (1-100)",
+                hue="Cluster", palette="tab10")
+plt.title("Customer Segments")
+plt.xlabel("Annual Income (k$)")
+plt.ylabel("Spending Score")
+plt.show()
+`,
+        "notes": "WHAT THIS DOES\nGroups the customers with KMeans(n_clusters=5). fit_predict() both fits the model and returns the cluster label for every row. The scatter plot colours each point by its cluster.",
+        "outputImage": ""
+      },
+      {
+        "id": "b",
+        "letter": "B",
+        "title": "Customer personality segmentation with the Elbow Method",
         "youtubeVideo": "",
         "video": "",
         "code": `import pandas as pd
 import matplotlib.pyplot as plt
+import seaborn as sns
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
 
-df = pd.DataFrame({
-    "CustomerID": range(1, 11),
-    "Age": [23, 35, 45, 29, 52, 40, 31, 48, 27, 38],
-    "Income": [25000, 45000, 60000, 32000, 75000, 50000, 38000, 68000, 30000, 52000],
-    "Spending": [15, 42, 65, 25, 80, 55, 30, 72, 20, 48],
-    "Education": ["Graduate", "Graduate", "Postgraduate", "Graduate", "Postgraduate",
-                  "Graduate", "Graduate", "Postgraduate", "Graduate", "Postgraduate"]
-})
+df = pd.read_csv("marketing_campaign.csv", sep="\\t")
 
-print("Customer data:")
-print(df.to_string(index=False))
-print()
-print("Summary:")
-print(df.describe())
+features = ["Income", "MntWines", "MntFruits", "MntMeatProducts",
+            "MntFishProducts", "MntSweetProducts", "MntGoldProds"]
+data = df[features].copy()
+data = data.fillna(data.median())
+data = data.clip(lower=data.quantile(0.01), upper=data.quantile(0.99), axis=1)
 
-df["Segment"] = pd.cut(df["Spending"], bins=[0, 30, 60, 100],
-                       labels=["Low", "Medium", "High"])
-print()
-print("Segment averages:")
-print(df.groupby("Segment").agg({"Age": "mean", "Income": "mean",
-                                "Spending": "mean", "CustomerID": "count"}))
+scaler = StandardScaler()
+X = scaler.fit_transform(data)
 
-counts = df["Segment"].value_counts().sort_index()
-counts.plot(kind="bar", color=["#2dd4bf", "#38bdf8", "#818cf8"])
-plt.title("Customers by spending segment")
-plt.xlabel("Segment")
-plt.ylabel("Number of customers")
-plt.tight_layout()
-plt.show()`,
-        "notes": "WHAT THIS DOES\nProfiles a small customer dataset, segments by spending, and plots segment sizes.",
+inertias, scores = [], []
+for k in range(2, 8):
+    model = KMeans(n_clusters=k, random_state=42, n_init=10)
+    labels = model.fit_predict(X)
+    inertias.append(model.inertia_)
+    scores.append(silhouette_score(X, labels))
+
+plt.plot(range(2, 8), inertias, marker='o')
+plt.xlabel('Number of Clusters (K)')
+plt.ylabel('Inertia')
+plt.title('Elbow Method')
+plt.show()
+print("Silhouette scores:", dict(zip(range(2, 8), scores)))
+`,
+        "notes": "WHAT THIS DOES\nStandardScaler() gives every feature mean 0 and standard deviation 1 so that income does not dominate the smaller spending columns. The Elbow plot and Silhouette Score help choose K.",
         "outputImage": ""
       }
     ]
@@ -615,57 +644,41 @@ plt.show()`,
   {
     "id": 10,
     "name": "Case Study: Text Emotion Detection",
-    "tagline": "Detect emotions in short text messages using a keyword lexicon.",
+    "tagline": "Detect the emotion in a short text message with Naive Bayes and CountVectorizer.",
     "previewVideo": "",
     "youtubeVideo": "",
     "youtubeLink": "",
     "videoSearchQuery": "",
-    "githubLink": "",
+    "githubLink": "https://github.com/jaisimha16",
     "sourcePath": "",
     "sourceFiles": [],
-    "tools": ["Python", "pandas", "re"],
-    "objective": "To detect the dominant emotion in short text messages using a keyword-based approach.",
-    "summary": "Loads a set of messages, counts emotion keywords for joy, sadness, anger and fear, and assigns the dominant emotion to each message.",
-    "output": "Prints each message with its detected emotion and a summary count.",
+    "tools": ["Python", "Scikit-learn", "CountVectorizer", "Multinomial Naive Bayes"],
+    "objective": "To develop a machine learning model that identifies the emotion expressed in a text message and predicts the most suitable emotion category.",
+    "summary": "Detects the emotion expressed in a short text message and maps it to a suitable emoji. Trains a Naive Bayes classifier on a small labelled dataset using CountVectorizer, then predicts the emotion of a new message.",
+    "output": "Section A - the predicted emotion label for the test message ['I am so sad today'].",
     "sections": [
       {
         "id": "a",
         "letter": "A",
-        "title": "Emotion detection with a keyword lexicon",
+        "title": "Train a Naive Bayes text-emotion classifier",
         "youtubeVideo": "",
         "video": "",
-        "code": `import re
-import pandas as pd
+        "code": `from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.naive_bayes import MultinomialNB
 
-messages = [
-    "I am so happy and excited about the results!",
-    "This is terrible, I feel sad and disappointed.",
-    "I am furious about the delay and angry with support.",
-    "The dark room makes me feel scared and anxious.",
-    "What a joyful day, full of love and laughter.",
-    "I feel lonely and down today."
-]
+texts = ["I am happy", "I am angry", "I feel sad", "I love this"]
+labels = ["happy", "angry", "sad", "happy"]
 
-emotion_words = {
-    "joy": {"happy", "excited", "joyful", "love", "laughter", "great"},
-    "sadness": {"sad", "disappointed", "lonely", "down", "terrible"},
-    "anger": {"furious", "angry", "mad", "hate"},
-    "fear": {"scared", "anxious", "afraid", "fear"}
-}
+vec = CountVectorizer()
+X = vec.fit_transform(texts)
 
-def detect(text):
-    words = set(re.findall(r"[a-z]+", text.lower()))
-    scores = {emo: len(words & kws) for emo, kws in emotion_words.items()}
-    best = max(scores, key=scores.get)
-    return best if scores[best] > 0 else "neutral"
+model = MultinomialNB()
+model.fit(X, labels)
 
-df = pd.DataFrame({"message": messages})
-df["emotion"] = df["message"].apply(detect)
-print(df.to_string(index=False))
-print()
-print("Emotion counts:")
-print(df["emotion"].value_counts())`,
-        "notes": "WHAT THIS DOES\nDetects a dominant emotion per message using keyword sets and prints counts.",
+test = vec.transform(["I am so sad today"])
+print(model.predict(test))
+`,
+        "notes": "WHAT THIS DOES\nCountVectorizer() builds a vocabulary of words and turns each text into a vector of word counts. MultinomialNB() learns the probability of each word given each emotion label.",
         "outputImage": ""
       }
     ]
