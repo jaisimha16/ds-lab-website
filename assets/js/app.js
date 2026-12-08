@@ -3049,15 +3049,9 @@
   function initTheme() {
     const saved = localStorage.getItem("dsl-theme");
     if (saved) document.documentElement.setAttribute("data-theme", saved);
-    const btn = $("#themeToggle");
-    if (btn) {
-      btn.addEventListener("click", function () {
-        const now = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
-        document.documentElement.setAttribute("data-theme", now);
-        localStorage.setItem("dsl-theme", now);
-        toast(now === "light" ? "Light theme" : "Dark theme");
-      });
-    }
+    /* The shared theme toggle lives in assets/js/nav.js and is bound there for
+       every page (including this DS hub), so app.js does not attach its own
+       listener to #themeToggle. */
   }
 
   /* ---------------------------------------------------------------------
