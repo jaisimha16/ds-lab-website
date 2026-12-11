@@ -81,16 +81,7 @@
     linkedin: '<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5A2.5 2.5 0 1 0 5 8.5a2.5 2.5 0 0 0 0-5ZM3 9h4v12H3V9Zm7 0h3.8v1.71h.05c.53-1 1.83-2.06 3.76-2.06C21.4 8.65 22 11 22 14.02V21h-4v-6.2c0-1.48-.03-3.39-2.06-3.39-2.07 0-2.39 1.61-2.39 3.28V21h-4V9Z"/></svg>',
     instagram: '<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23a3.7 3.7 0 0 1-.9 1.38c-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.7 3.7 0 0 1-1.38-.9 3.7 3.7 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23a3.7 3.7 0 0 1 .9-1.38c.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16Zm0 1.8c-3.15 0-3.5.01-4.74.07-.9.04-1.38.19-1.71.32-.43.17-.74.37-1.06.69-.32.32-.52.63-.69 1.06-.13.32-.28.8-.32 1.71-.06 1.24-.07 1.59-.07 4.74s.01 3.5.07 4.74c.04.9.19 1.38.32 1.71.17.43.37.74.69 1.06.32.32.63.52 1.06.69.32.13.8.28 1.71.32 1.24.06 1.59.07 4.74.07s3.5-.01 4.74-.07c.9-.04 1.38-.19 1.71-.32.43-.17.74-.37 1.06-.69.32-.32.52-.63.69-1.06.13-.32.28-.8.32-1.71.06-1.24.07-1.59.07-4.74s-.01-3.5-.07-4.74c-.04-.9-.19-1.38-.32-1.71a2.86 2.86 0 0 0-.69-1.06 2.86 2.86 0 0 0-1.06-.69c-.32-.13-.8-.28-1.71-.32-1.24-.06-1.59-.07-4.74-.07Zm0 3.07a4.98 4.98 0 1 1 0 9.95 4.98 4.98 0 0 1 0-9.95Zm0 1.8a3.18 3.18 0 1 0 0 6.36 3.18 3.18 0 0 0 0-6.36Zm5.17-3.07a1.16 1.16 0 1 1 0 2.33 1.16 1.16 0 0 1 0-2.33Z"/></svg>',
     external: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8.5 8.5M18 14v5a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V7.5A1.5 1.5 0 0 1 5 6h5"/></svg>',
-    doc: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a1.8 1.8 0 0 0-1.8 1.8v14.4A1.8 1.8 0 0 0 7 21h10a1.8 1.8 0 0 0 1.8-1.8V7.8L14 3Z"/><path d="M13.8 3v5h5M8.6 12.6h6.8M8.6 16.4h4.8"/></svg>',
-    /* Dashboard summary + navigation icons (consistent 1.7-1.8 stroke). */
-    flask: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3h5"/><path d="M10.25 3v6.2L5.6 17.4A2 2 0 0 0 7.35 20.5h9.3a2 2 0 0 0 1.75-3.1L13.75 9.2V3"/><path d="M7.4 15h9.2"/></svg>',
-    book: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22V4.5Z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/></svg>',
-    checkCircle: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.2 2.6 2.6L16 9.2"/></svg>',
-    clock: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.4V12l3 2"/></svg>',
-    home: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9.6V20h13V9.6"/><path d="M10 20v-5h4v5"/></svg>',
-    code: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8.5 8-4 4 4 4"/><path d="m15.5 8 4 4-4 4"/><path d="m13.5 5-3 14"/></svg>',
-    layers: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg>',
-    wrench: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5 2-2Z"/></svg>'
+    doc: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a1.8 1.8 0 0 0-1.8 1.8v14.4A1.8 1.8 0 0 0 7 21h10a1.8 1.8 0 0 0 1.8-1.8V7.8L14 3Z"/><path d="M13.8 3v5h5M8.6 12.6h6.8M8.6 16.4h4.8"/></svg>'
   };
 
   /* ---------------------------------------------------------------------
@@ -100,12 +91,12 @@
     [
       "(?<com>#[^\\n]*)",
       "(?<tri>\"\"\"[\\s\\S]*?\"\"\"|'''[\\s\\S]*?''')",
-      "(?<str>[fFrRbBuU]{0,2}[rR]{0,2}\"(?:\\\\.|[^\"\\\\])*\"|[fFrRbBuU]{0,2}[rR]{0,2}'(?:\\\\.|[^'\\\\])*')",
+      "(?<str>[fFrRbB]{0,2}\"(?:\\\\.|[^\"\\\\])*\"|[fFrRbB]{0,2}'(?:\\\\.|[^'\\\\])*')",
       "(?<dec>@[A-Za-z_][\\w.]*)",
       "(?<mag>![A-Za-z_]\\w*)",
       "(?<num>\\b0[xXbBoO][0-9a-fA-F_]+\\b|\\b\\d[\\d_]*\\.?[\\d_]*(?:[eE][+-]?\\d+)?\\b)",
       "(?<kw>\\b(?:and|as|assert|async|await|break|case|class|continue|def|del|elif|else|except|False|finally|for|from|global|if|import|in|is|lambda|match|None|nonlocal|not|or|pass|raise|return|True|try|while|with|yield)\\b)",
-      "(?<bi>\\b(?:abs|all|any|bool|dict|enumerate|filter|float|format|frozenset|getattr|hasattr|input|int|isinstance|iter|len|list|map|max|min|next|open|print|range|repr|reversed|round|set|setattr|sorted|str|sum|tuple|type|zip|json|os|re|sys|requests|sqlite3|pd|np|plt|sns|requests|conn|cursor|fig|ax|db|df|text|ax0|ax1|BeautifulSoup|urllib|urlopen)\\b)",
+      "(?<bi>\\b(?:abs|all|any|bool|dict|enumerate|filter|float|format|frozenset|getattr|hasattr|input|int|isinstance|iter|len|list|map|max|min|next|open|print|range|repr|reversed|round|set|setattr|sorted|str|sum|tuple|type|zip|json|os|re|sys|requests|sqlite3|pd|np|plt|sns|requests|conn|cursor|fig|ax|db|df|text|ax0|ax1)\\b)",
       "(?<fn>\\b[A-Za-z_]\\w*(?=\\s*\\())",
       "(?<id>\\b[A-Za-z_]\\w*\\b)",
       "(?<pun>[{}()\\[\\].,:;=+\\-*/%<>!&|^~$?]+)"
@@ -554,158 +545,6 @@
     return stored;
   }
 
-  /* ---------------------------------------------------------------------
-     1d. PROGRESS TRACKING  (drives the dashboard summary cards)
-     ---------------------------------------------------------------------
-     A "practical" is one part of an experiment (Ex 1 part A, part B ...).
-     Opening a part marks it complete; the flag is kept in localStorage so
-     the dashboard can show how much of the laboratory is finished. This is
-     purely a convenience layer - it never hides or changes experiment data. */
-  const PROGRESS_KEY = "dslab.progress.v1";
-
-  function readProgress() {
-    try {
-      const raw = localStorage.getItem(PROGRESS_KEY);
-      const data = raw ? JSON.parse(raw) : null;
-      return data && typeof data === "object" ? data : {};
-    } catch (e) {
-      return {};
-    }
-  }
-
-  function writeProgress(data) {
-    try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(data)); } catch (e) { /* ignore */ }
-  }
-
-  function progressKey(expId, sectionId) {
-    return expKey(expId) + ":" + String(sectionId);
-  }
-
-  function markSectionDone(expId, sectionId) {
-    const data = readProgress();
-    const key = progressKey(expId, sectionId);
-    if (!data[key]) { data[key] = Date.now(); writeProgress(data); }
-  }
-
-  function clearProgress() {
-    try { localStorage.removeItem(PROGRESS_KEY); } catch (e) { /* ignore */ }
-  }
-
-  /* Counts every part across the live experiment list and how many are done. */
-  function computeStats() {
-    const progress = readProgress();
-    let parts = 0;
-    let done = 0;
-    let completedExperiments = 0;
-
-    experiments.forEach(function (experiment) {
-      const sections = experiment.sections || [];
-      let expDone = 0;
-      sections.forEach(function (section) {
-        if (progress[progressKey(experiment.id, section.id)]) expDone++;
-      });
-      parts += sections.length;
-      done += expDone;
-      if (sections.length && expDone === sections.length) completedExperiments++;
-    });
-
-    return {
-      experiments: experiments.length,
-      modules: modules.length,
-      parts: parts,
-      done: done,
-      pending: parts - done,
-      completedExperiments: completedExperiments
-    };
-  }
-
-  /* ---------------------------------------------------------------------
-     1e. DASHBOARD SUMMARY CARDS
-     --------------------------------------------------------------------- */
-  function statCardHtml(icon, tone, value, label, sub, code) {
-    return (
-      '<article class="stat-card stat-card--' + tone + (code ? " stat-card--code" : "") + '">' +
-        '<span class="stat-card__icon">' + icon + "</span>" +
-        '<span class="stat-card__value">' + esc(value) + "</span>" +
-        '<span class="stat-card__label">' + esc(label) + "</span>" +
-        '<span class="stat-card__sub">' + esc(sub) + "</span>" +
-      "</article>"
-    );
-  }
-
-  function statsCardsHtml() {
-    const s = computeStats();
-    const parts = s.parts;
-    return (
-      statCardHtml(ICON.flask, "accent", String(s.experiments), "Total Experiments",
-        plural(s.modules, "module") + " in the syllabus") +
-      statCardHtml(ICON.book, "gold", labMeta.subjectCode, "Subject",
-        labMeta.academicYear + " \u00b7 " + plural(s.modules, "module"), true) +
-      statCardHtml(ICON.checkCircle, "green", String(s.done), "Completed Practicals",
-        "of " + plural(parts, "part")) +
-      statCardHtml(ICON.clock, "indigo", String(s.pending), "Pending Practicals",
-        "of " + plural(parts, "part"))
-    );
-  }
-
-  /* ---------------------------------------------------------------------
-     1f. EXPERIMENT CARD
-     ---------------------------------------------------------------------
-     One shared builder so the initial grid and the live search results stay
-     identical. `query` is only used to highlight the matched title text. */
-  function experimentCardHtml(experiment, query, hideStatus) {
-    const sections = experiment.sections || [];
-    const total = sections.length;
-    const progress = readProgress();
-    let done = 0;
-    sections.forEach(function (section) {
-      if (progress[progressKey(experiment.id, section.id)]) done++;
-    });
-
-    const pct = total ? Math.round((done / total) * 100) : 0;
-    const mod = effectiveModule(experiment);
-    const status = done === 0 ? "Not started" : (done === total ? "Completed" : "In progress");
-    const statusClass = done === 0 ? "is-idle" : (done === total ? "is-done" : "is-progress");
-
-    return (
-      '<article class="exp-card" data-exp-card="' + esc(experiment.id) + '" tabindex="0" role="button" ' +
-        'aria-label="Open preview of Experiment ' + esc(experiment.id) + ", " + esc(experiment.name) + '">' +
-
-        '<div class="exp-card__head">' +
-          '<span class="exp-card__num">' + esc(experiment.id) + "</span>" +
-          '<div class="exp-card__heading">' +
-            '<h3 class="exp-card__name">' + (query ? highlightMatch(experiment.name, query) : esc(experiment.name)) + "</h3>" +
-            '<p class="exp-card__tag">' + esc(experiment.tagline || "") + "</p>" +
-          "</div>" +
-        "</div>" +
-
-        '<div class="exp-card__meta">' +
-          '<span class="chip chip--accent">' + esc(labMeta.subjectCode) + "</span>" +
-          (mod ? '<span class="chip chip--gold">Module ' + esc(mod) + "</span>" : "") +
-          '<span class="chip">' + plural(total, "part") + "</span>" +
-        "</div>" +
-
-        (hideStatus ? "" :
-          '<div class="exp-card__progress">' +
-            '<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" ' +
-              'aria-valuenow="' + pct + '" aria-label="Experiment ' + esc(experiment.id) + " progress\">" +
-              '<span class="progress__bar" style="width:' + pct + '%"></span>' +
-            "</div>" +
-            '<span class="exp-card__status ' + statusClass + '">' + esc(status) + "</span>" +
-          "</div>"
-        ) +
-
-        '<div class="exp-card__foot">' +
-          '<span class="exp-card__parts">' + sections.map(function (section) {
-            return "<i>" + esc(section.letter) + "</i>";
-          }).join("") + "</span>" +
-          '<span class="exp-card__cta">Open' + ICON.arrowRight + "</span>" +
-        "</div>" +
-
-      "</article>"
-    );
-  }
-
   /* ---- module / tools mapping -----------------------------------------
      A built-in experiment belongs to whichever module lists it in data.js;
      an experiment added through the form carries its own `module` value. */
@@ -760,8 +599,8 @@
     return chips.length ? '<div class="meta-row">' + chips.join("") + "</div>" : "";
   }
 
-  /* A browser cannot open the original computer's folder. Keep that private
-     local path out of deployed pages; show only the catalogued filenames. */
+  /* The folder the experiment lives in on this computer. A browser cannot
+     open a local path, so it is shown as a reference only. */
   function sourceRefHtml(experiment) {
     const path = String(experiment.sourcePath || "").trim();
     if (!path) return "";
@@ -770,9 +609,10 @@
     }).join("");
     return (
       '<div class="source-ref">' +
-        '<span class="source-ref__label">Catalogued source files</span>' +
+        '<span class="source-ref__label">Source folder</span>' +
+        '<code class="source-ref__path">' + esc(path) + "</code>" +
         (files ? '<div class="source-ref__files">' + files + "</div>" : "") +
-        '<span class="source-ref__note">The original local directory is not linked from this website.</span>' +
+        '<span class="source-ref__note">Local path on this computer - open it from the file explorer.</span>' +
       "</div>"
     );
   }
@@ -1148,21 +988,12 @@
     return (
       '<aside class="card idcard" id="studentCard">' +
         '<div class="idcard__top">' +
-          '<div class="idcard__heading">' +
-            '<span class="idcard__heading-icon">' + ICON.person + "</span>" +
-            '<strong>Student ID Card</strong>' +
-            '<button class="btn btn--sm btn--ghost idcard__edit" id="editCardBtn" type="button">' +
-              ICON.pencil + "<span>Edit Profile</span>" +
-            "</button>" +
-          "</div>" +
-          '<div class="idcard__profile">' +
-            '<div class="idcard__photo-wrap">' + photo + "</div>" +
-            '<div class="idcard__identity">' +
-              '<span class="idcard__uni">' + esc(laboratory.name) + "</span>" +
-              '<span class="idcard__name">' + esc(student.name) + "</span>" +
-              '<span class="idcard__roll">' + esc(student.idNumber) + "</span>" +
-              '<span class="idcard__minor">' + esc(student.section) + " &middot; " + esc(labMeta.department) + "</span>" +
-            "</div>" +
+          '<div class="idcard__photo-wrap">' + photo + "</div>" +
+          '<div class="idcard__identity">' +
+            '<span class="idcard__uni">' + esc(laboratory.name) + "</span>" +
+            '<span class="idcard__name">' + esc(student.name) + "</span>" +
+            '<span class="idcard__roll">' + esc(student.idNumber) + "</span>" +
+            '<span class="idcard__minor">' + esc(student.section) + " &middot; " + esc(labMeta.department) + "</span>" +
           "</div>" +
         "</div>" +
         '<dl class="idcard__fields">' + studentFieldsHtml() + "</dl>" +
@@ -1170,6 +1001,11 @@
         '<div class="idcard__foot">' +
           "<span>" + esc(labMeta.subjectCode) + "</span>" +
           "<span>" + esc(labMeta.academicYear) + "</span>" +
+        "</div>" +
+        '<div class="idcard__actions">' +
+          '<button class="btn btn--sm btn--ghost idcard__edit" id="editCardBtn" type="button">' +
+            ICON.pencil + "<span>Edit Student Card</span>" +
+          "</button>" +
         "</div>" +
       "</aside>"
     );
@@ -1316,20 +1152,18 @@
     const code = String(section.code || "");
 
     const rows = [];
-    if (code.trim()) {
-      rows.push(
-        '<div class="dl-row">' +
-          '<div class="dl-row__text">' +
-            '<b>Python source</b>' +
-            "<span>" + esc(fileName) + " &middot; " + plural(code.split("\n").length, "line") +
-                 " &middot; same code the Code Run page runs</span>" +
-          "</div>" +
-          '<button class="btn btn--ghost dl-btn" type="button" data-dl-src="' + esc(key) + '">' +
-            ICON.download + " Download .py" +
-          "</button>" +
-        "</div>"
-      );
-    }
+    rows.push(
+      '<div class="dl-row">' +
+        '<div class="dl-row__text">' +
+          '<b>Python source</b>' +
+          "<span>" + esc(fileName) + " &middot; " + plural(code.split("\n").length, "line") +
+               " &middot; same code the Code Run page runs</span>" +
+        "</div>" +
+        '<button class="btn btn--ghost dl-btn" type="button" data-dl-src="' + esc(key) + '">' +
+          ICON.download + " Download .py" +
+        "</button>" +
+      "</div>"
+    );
 
     dataFiles.forEach(function (f) {
       const href = "assets/downloads/" + f;
@@ -1346,7 +1180,6 @@
       );
     });
 
-    if (!rows.length) return "";
     return (
       '<div class="downloads">' +
         '<h3 class="field-label"><span class="dot"></span>Download</h3>' +
@@ -1755,80 +1588,6 @@
     ].join("\n")
   };
 
-  /* The compiler screen reuses the existing Code Run engine/editor. These
-     routes select a real language in its saved workspace instead of mounting
-     parallel mock editors. */
-  const COMPILER_TABS = [
-    { slug: "code", label: "Code Run", language: "" },
-    { slug: "python", label: "Python", language: "python" },
-    { slug: "java", label: "Java", language: "java" },
-    { slug: "sql", label: "SQL", language: "sql" },
-    { slug: "javascript", label: "JavaScript", language: "javascript" },
-    { slug: "html", label: "HTML", language: "html" },
-    { slug: "css", label: "CSS", language: "css" },
-    { slug: "c", label: "C", language: "c" },
-    { slug: "cpp", label: "C++", language: "cpp" },
-    { slug: "php", label: "PHP", language: "php" },
-    { slug: "kotlin", label: "Kotlin", language: "kotlin" },
-    { slug: "go", label: "Go", language: "go" },
-    { slug: "rust", label: "Rust", language: "rust" },
-    { slug: "csharp", label: "C#", language: "csharp" },
-    { slug: "ruby", label: "Ruby", language: "ruby" },
-    { slug: "bash", label: "Bash", language: "bash" },
-    { slug: "swift", label: "Swift", language: "swift" },
-    { slug: "scala", label: "Scala", language: "scala" },
-    { slug: "perl", label: "Perl", language: "perl" },
-    { slug: "r", label: "R", language: "r" },
-    { slug: "elixir", label: "Elixir", language: "elixir" }
-  ];
-
-  function renderCompilerPage(activeSlug) {
-    const active = COMPILER_TABS.some(function (tab) { return tab.slug === activeSlug; }) ? activeSlug : "code";
-    return '<div class="page stack compiler-page">' +
-      crumb([{ label: "Home", href: "#/dashboard" }, { label: "Compiler" }]) +
-      '<header class="section-title-row compiler-heading">' +
-        '<div><p class="eyebrow">DIGITAL LABORATORY · EXECUTION WORKSPACE</p>' +
-        '<h1 class="preview-title"><span class="hl">Compiler</span></h1>' +
-        '<p class="sec-sub">Choose a language to open its existing editor and execution engine.</p></div>' +
-        '<span class="chip chip--accent">Browser + supported remote runtimes</span>' +
-      '</header>' +
-      '<nav class="compiler-tabs" role="tablist" aria-label="Compiler language">' +
-        COMPILER_TABS.map(function (tab) {
-          const selected = tab.slug === active;
-          return '<a class="compiler-tab' + (selected ? ' is-active' : '') + '" role="tab"' +
-            ' aria-selected="' + selected + '"' + (selected ? ' aria-current="page"' : '') +
-            ' href="#/compiler/' + tab.slug + '" data-link>' + esc(tab.label) + '</a>';
-        }).join("") +
-      '</nav>' +
-      '<div id="compilerHost" class="compiler-host" aria-live="polite"></div>' +
-    '</div>';
-  }
-
-  function activateCompilerTab(slug) {
-    $$(".compiler-tab").forEach(function (tab) {
-      const active = tab.getAttribute("href") === "#/compiler/" + slug;
-      tab.classList.toggle("is-active", active);
-      tab.setAttribute("aria-selected", String(active));
-      if (active) tab.setAttribute("aria-current", "page");
-      else tab.removeAttribute("aria-current");
-    });
-  }
-
-  function mountCompilerPage(host, language) {
-    if (window.DSCodeLab && typeof window.DSCodeLab.mount === "function") {
-      window.DSCodeLab.mount(host, {
-        language: language || "",
-        compiler: true,
-        onLanguageChange: function (id) {
-          const tab = COMPILER_TABS.filter(function (item) { return item.language === id; })[0];
-          go("#/compiler/" + (tab ? tab.slug : "code"));
-        }
-      });
-      return;
-    }
-    host.innerHTML = '<div class="compiler-load-error" role="alert"><b>Compiler unavailable.</b> The existing Code Run module did not load, so no execution engine is available.</div>';
-  }
-
   function renderCodeLab() {
     const carry = pendingLabCode;
     const seed = carry && carry.code ? carry.code : LAB_SAMPLES.starter;
@@ -2189,86 +1948,66 @@
      PAGE 1 - MAIN LABORATORY PAGE
      --------------------------------------------------------------------- */
   function renderHome() {
-    const recent = experiments.slice(0, 3);
-    const recentCards = recent.map(function (experiment) {
-      return experimentCardHtml(experiment, "", true);
-    }).join("");
+    const cards = experiments
+      .map(function (e, i) {
+        return (
+          '<article class="exp-card" data-exp-card="' + e.id + '" ' +
+            'style="animation-delay:' + Math.min(i * 45, 400) + 'ms" tabindex="0" role="button" ' +
+            'aria-label="Open preview of Experiment ' + e.id + ", " + esc(e.name) + '">' +
+            '<div class="exp-card__top">' +
+              '<span class="exp-card__num">' + e.id + "</span>" +
+              '<h3 class="exp-card__name">' + esc(e.name) + "</h3>" +
+            "</div>" +
+            '<p class="exp-card__tag">' + esc(e.tagline || "") + "</p>" +
+            '<div class="exp-card__foot">' +
+              '<span class="chip">' + plural(e.sections.length, "part") + "</span>" +
+              '<span class="exp-card__parts">' + e.sections.map(function (s) {
+                return "<i>" + esc(s.letter) + "</i>";
+              }).join("") + "</span>" +
+            "</div>" +
+          "</article>"
+        );
+      })
+      .join("");
 
     return (
       '<div class="page stack">' +
 
         '<section class="lab-hero" id="dashboardTop">' +
-          '<div class="hero-left card">' +
-            '<div class="hero-main">' +
-              '<div class="hero-content">' +
-                '<div class="hero-eyebrow">Digital Laboratory Platform</div>' +
-                '<h1 class="hero-title">' + esc(laboratory.name) + "</h1>" +
-                '<p class="hero-subtitle">Explore &bull; Experiment &bull; Build</p>' +
-                '<p class="hero-desc">Learn, create, and experiment with data science through hands-on experiments, live code execution, and guided learning resources.</p>' +
-                '<div class="hero-actions">' +
-                  '<a class="btn btn--primary" href="#/catalogue" data-link>' + ICON.play + " Explore Experiments</a>" +
-                  '<a class="btn btn--ghost" href="#/codelab" data-link>' + ICON.code + " Open Code Run</a>" +
-                "</div>" +
-              "</div>" +
-              '<div class="hero-illustration" aria-hidden="true">' +
-                '<div class="hero-glow hero-glow--a"></div>' +
-                '<div class="hero-glow hero-glow--b"></div>' +
-                '<div class="atom">' +
-                  '<div class="atom__nucleus"></div>' +
-                  '<div class="atom__orbit atom__orbit--a"><div class="atom__electron atom__electron--a"></div></div>' +
-                  '<div class="atom__orbit atom__orbit--b"><div class="atom__electron atom__electron--b"></div></div>' +
-                  '<div class="atom__orbit atom__orbit--c"><div class="atom__electron atom__electron--c"></div></div>' +
-                "</div>" +
-                '<div class="particle particle--1"></div>' +
-                '<div class="particle particle--2"></div>' +
-                '<div class="particle particle--3"></div>' +
-                '<div class="particle particle--4"></div>' +
-              "</div>" +
+          '<div class="card univ-card">' +
+            '<h2 class="univ-card__lab">' + esc(laboratory.name) + "</h2>" +
+            '<p class="univ-card__code">Subject Code: <b>' + esc(labMeta.subjectCode) + "</b></p>" +
+            '<div class="univ-card__meta">' +
+              '<span class="chip chip--accent">' + esc(labMeta.academicYear) + "</span>" +
+              '<span class="chip">' + esc(labMeta.department) + "</span>" +
             "</div>" +
-            '<div class="feature-labels">' +
-              '<span class="feature-label">Learn Concepts</span>' +
-              '<span class="feature-label">Try Experiments</span>' +
-              '<span class="feature-label">Build Projects</span>' +
+
+            '<div class="search" id="search">' +
+              '<div class="search__box">' +
+                '<span class="search__icon">' + ICON.search + "</span>" +
+                '<input class="search__input" id="searchInput" type="search" autocomplete="off" ' +
+                  'spellcheck="false" placeholder="Search Experiments..." aria-label="Search experiments" ' +
+                  'role="combobox" aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list">' +
+                '<button class="search__clear" id="searchClear" type="button" aria-label="Clear search">' + ICON.close + "</button>" +
+              "</div>" +
+              '<div class="ac" id="searchResults" role="listbox" aria-label="Search suggestions"></div>' +
+              '<p class="search__hint">Press <kbd>/</kbd> to search &middot; <kbd>&uarr;</kbd><kbd>&darr;</kbd> to move &middot; <kbd>Enter</kbd> to open</p>' +
             "</div>" +
           "</div>" +
-          '<div class="hero-right">' +
-            studentCardHtml() +
-          "</div>" +
+          studentCardHtml() +
         "</section>" +
 
-        '<section class="home-recent card card--pad" id="recent-experiments" aria-label="Recent experiments">' +
+        '<section id="catalogue">' +
           '<div class="exp-head section-title-row">' +
-            '<div class="recent-heading">' +
-              '<h2 class="exp-head__title"><span class="section-icon">' + ICON.flask + "</span>Recent Experiments</h2>" +
-              '<p class="recent-heading__desc">Explore the latest hands-on data science practicals.</p>' +
-            "</div>" +
+            '<h2 class="exp-head__title">Experiments: <span class="exp-head__count" id="expCount">' +
+              plural(experiments.length, "experiment") + "</span></h2>" +
             '<span class="exp-head__spacer"></span>' +
-            '<a class="btn btn--sm btn--ghost" href="#/catalogue" data-link>View All Experiments' + ICON.arrowRight + "</a>" +
+            '<div class="exp-head__actions">' +
+              '<button class="btn btn--sm btn--ghost" id="restoreExpBtn" type="button">Restore Defaults</button>' +
+              '<button class="btn btn--sm btn--add" id="addBtn" type="button">+ Add Experiment</button>' +
+            "</div>" +
           "</div>" +
-          '<div class="exp-grid" id="recentGrid">' + (recentCards || emptyStateHtml()) + "</div>" +
-        "</section>" +
-
-        '<section class="home-categories" aria-label="Laboratory sections">' +
-          '<a class="home-category card" href="#/modules" data-link>' +
-            '<span class="home-category__icon">' + ICON.book + "</span>" +
-            '<span><strong>Modules</strong><small>Learn step by step.</small></span>' +
-            '<span class="home-category__arrow">' + ICON.arrowRight + "</span>" +
-          "</a>" +
-          '<a class="home-category card" href="#/resources" data-link>' +
-            '<span class="home-category__icon">' + ICON.doc + "</span>" +
-            '<span><strong>Resources</strong><small>Notes &amp; materials.</small></span>' +
-            '<span class="home-category__arrow">' + ICON.arrowRight + "</span>" +
-          "</a>" +
-          '<a class="home-category card" href="#/projects" data-link>' +
-            '<span class="home-category__icon">' + ICON.layers + "</span>" +
-            '<span><strong>Projects</strong><small>Build your ideas.</small></span>' +
-            '<span class="home-category__arrow">' + ICON.arrowRight + "</span>" +
-          "</a>" +
-          '<a class="home-category card" href="#/tools" data-link>' +
-            '<span class="home-category__icon">' + ICON.wrench + "</span>" +
-            '<span><strong>Tools</strong><small>Useful utilities.</small></span>' +
-            '<span class="home-category__arrow">' + ICON.arrowRight + "</span>" +
-          "</a>" +
+          '<div class="exp-grid" id="expGrid">' + (cards || emptyStateHtml()) + "</div>" +
         "</section>" +
 
       "</div>"
@@ -2286,98 +2025,19 @@
   }
 
   function wireHome() {
-    const grid = $("#recentGrid");
-    if (!grid) return;
-    $$("[data-exp-card]", grid).forEach(function (card) {
-      card.addEventListener("click", function () { go("#/experiment/" + encodeURIComponent(card.getAttribute("data-exp-card"))); });
-      card.addEventListener("keydown", function (event) {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          go("#/experiment/" + encodeURIComponent(card.getAttribute("data-exp-card")));
-        }
-      });
-    });
-  }
-
-  /* ---------------------------------------------------------------------
-     PAGE 1b - STUDENT PROFILE  (dedicated profile page)
-     --------------------------------------------------------------------- */
-  function renderStudentProfile() {
-    return (
-      '<div class="page stack">' +
-        crumb([{ label: "Home", href: "#/" }, { label: "Student Profile" }]) +
-
-        '<section class="card card--pad" style="max-width:520px;margin-inline:auto;text-align:left">' +
-          '<div class="profile-header" style="margin-bottom:10px">' +
-            '<p class="eyebrow">' + esc(laboratory.name) + "</p>" +
-            '<h1 class="preview-title"><span class="hl">Student Profile</span></h1>' +
-            '<p class="sec-sub">Your laboratory profile and identification card. Use Edit Student Card to update your details; changes are saved in this browser.</p>' +
-          "</div>" +
-          studentCardHtml() +
-        "</section>" +
-      "</div>"
-    );
-  }
-
-  /* ---------------------------------------------------------------------
-     PAGE 2b - EXPERIMENTS CATALOGUE (dedicated experiments page)
-     --------------------------------------------------------------------- */
-  function renderCatalogue() {
-    const cards = experiments
-      .map(function (experiment) { return experimentCardHtml(experiment, ""); })
-      .join("");
-
-    return (
-      '<div class="page stack">' +
-        crumb([{ label: "Home", href: "#/" }, { label: "Experiments" }]) +
-
-        '<section class="card card--pad">' +
-          '<div class="exp-head section-title-row">' +
-            '<h2 class="exp-head__title">Experiments</h2>' +
-            '<span class="exp-head__count">' + plural(experiments.length, "experiment") + "</span>" +
-            '<span class="exp-head__spacer"></span>' +
-            '<div class="exp-head__actions">' +
-              '<button class="btn btn--sm btn--ghost" id="catRestoreBtn" type="button">Restore Defaults</button>' +
-              '<button class="btn btn--sm btn--add" id="catAddBtn" type="button">+ Add Experiment</button>' +
-            "</div>" +
-          "</div>" +
-
-          '<div class="search" id="catSearch">' +
-            '<div class="search__box">' +
-              '<span class="search__icon">' + ICON.search + "</span>" +
-              '<input class="search__input" id="catSearchInput" type="search" placeholder="Search experiments&hellip;" autocomplete="off" spellcheck="false" aria-label="Search experiments">' +
-              '<button class="search__clear" id="catSearchClear" type="button" title="Clear search">' + ICON.close + "</button>" +
-            "</div>" +
-            '<div class="ac" id="catSearchResults" role="listbox"></div>' +
-          "</div>" +
-
-          '<div class="exp-head__hint" style="margin:10px 0 0;color:var(--text-dim);font-size:12.5px">Click a card to open its preview. Use the search box to filter by title, topic, library or code.</div>' +
-
-          '<div class="exp-grid" id="catGrid">' + (cards || emptyStateHtml()) + "</div>" +
-        "</section>" +
-      "</div>"
-    );
-  }
-
-  function wireCatalogue() {
-    const grid = $("#catGrid");
-    const input = $("#catSearchInput");
-    const results = $("#catSearchResults");
-    const wrapper = $("#catSearch");
-    const addBtn = $("#catAddBtn");
-    const restoreBtn = $("#catRestoreBtn");
+    const grid = $("#expGrid");
+    const input = $("#searchInput");
+    const results = $("#searchResults");
+    const wrapper = $("#search");
+    const addBtn = $("#addBtn");
+    const restoreBtn = $("#restoreExpBtn");
     let activeIndex = -1;
     let visible = experiments.slice();
 
-    if (!grid) return;
-
-    function openExperiment(id) {
-      closeList();
-      go("#/experiment/" + id);
-    }
-
+    /* ---- "+ Add Experiment" opens a blank form ---- */
     if (addBtn) addBtn.addEventListener("click", function () { openExpEditor(null, addBtn); });
 
+    /* ---- "Restore Defaults" puts the built-in list back ---- */
     if (restoreBtn) restoreBtn.addEventListener("click", function () {
       const store = expStore();
       const changed = Object.keys(store.edits).length + store.deleted.length;
@@ -2397,23 +2057,35 @@
       });
     });
 
-    if (grid) {
-      $$("[data-exp-card]", grid).forEach(function (card) {
-        card.addEventListener("click", function () { openExperiment(card.getAttribute("data-exp-card")); });
-        card.addEventListener("keydown", function (event) {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            openExperiment(card.getAttribute("data-exp-card"));
-          }
-        });
-      });
+    /* ---- opening a specific experiment ---- */
+    function openExperiment(id) {
+      closeList();
+      go("#/experiment/" + id);
     }
 
+    $$("[data-exp-card]", grid).forEach(function (card) {
+      card.addEventListener("click", function () { openExperiment(card.getAttribute("data-exp-card")); });
+      card.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          openExperiment(card.getAttribute("data-exp-card"));
+        }
+      });
+    });
+
+    /* ---- search + autocomplete ----
+       Matches the experiment name first, but also the tagline, the summary
+       and the part titles, so searching for a library such as "pandas" or a
+       technique such as "multiindex" finds the right experiment even when
+       those words never appear in its title. */
     function haystack(e) {
       if (e.__hay) return e.__hay;
       const parts = [e.name, e.tagline, e.summary, e.objective, e.output, e.sourcePath, (e.tools || []).join(" ")];
       (e.sections || []).forEach(function (s) {
         parts.push(s.title);
+        /* The full source is indexed too so a student can find the part that
+           actually calls a library, e.g. searching "scipy" or "numpy".
+           The whole corpus is only a few tens of kB, so this stays cheap. */
         if (s.code) parts.push(s.code);
       });
       e.__hay = parts.join(" \u0001 ").toLowerCase();
@@ -2434,11 +2106,29 @@
 
       if (!visible.length) {
         grid.innerHTML = emptyStateHtml();
+        $("#expCount").textContent = "0 results";
         return;
       }
 
       grid.innerHTML = visible
-        .map(function (experiment) { return experimentCardHtml(experiment, q); })
+        .map(function (e) {
+          return (
+            '<article class="exp-card" data-exp-card="' + e.id + '" tabindex="0" role="button" ' +
+              'aria-label="Open preview of Experiment ' + e.id + ", " + esc(e.name) + '">' +
+              '<div class="exp-card__top">' +
+                '<span class="exp-card__num">' + e.id + "</span>" +
+                "<h3 class=\"exp-card__name\">" + highlightMatch(e.name, q) + "</h3>" +
+              "</div>" +
+              '<p class="exp-card__tag">' + esc(e.tagline || "") + "</p>" +
+              '<div class="exp-card__foot">' +
+                '<span class="chip">' + plural(e.sections.length, "part") + "</span>" +
+                '<span class="exp-card__parts">' + e.sections.map(function (s) {
+                  return "<i>" + esc(s.letter) + "</i>";
+                }).join("") + "</span>" +
+              "</div>" +
+            "</article>"
+          );
+        })
         .join("");
 
       $$("[data-exp-card]", grid).forEach(function (card) {
@@ -2450,17 +2140,19 @@
           }
         });
       });
+
+      $("#expCount").textContent = q
+        ? visible.length + " of " + experiments.length
+        : plural(experiments.length, "experiment");
     }
 
     function closeList() {
-      if (!results) return;
       results.classList.remove("is-open");
-      if (input) input.setAttribute("aria-expanded", "false");
+      input.setAttribute("aria-expanded", "false");
       activeIndex = -1;
     }
 
     function paintList() {
-      if (!input || !results) return;
       const q = input.value.trim();
       if (!q) return closeList();
       const found = matches(q).slice(0, 8);
@@ -2493,7 +2185,6 @@
     }
 
     function move(delta) {
-      if (!results) return;
       const items = $$("[data-ac]", results);
       if (!items.length) return;
       activeIndex = (activeIndex + delta + items.length) % items.length;
@@ -2504,56 +2195,53 @@
       items[activeIndex].scrollIntoView({ block: "nearest" });
     }
 
-    if (input) {
-      input.addEventListener("input", function () {
-        if (wrapper) wrapper.classList.toggle("is-filled", input.value.length > 0);
-        activeIndex = -1;
-        paintCards(input.value);
-        paintList();
-      });
+    input.addEventListener("input", function () {
+      wrapper.classList.toggle("is-filled", input.value.length > 0);
+      activeIndex = -1;
+      paintCards(input.value);
+      paintList();
+    });
 
-      input.addEventListener("focus", function () {
-        if (input.value.trim()) paintList();
-      });
+    input.addEventListener("focus", function () {
+      if (input.value.trim()) paintList();
+    });
 
-      input.addEventListener("keydown", function (event) {
-        if (event.key === "ArrowDown") { event.preventDefault(); move(1); }
-        else if (event.key === "ArrowUp") { event.preventDefault(); move(-1); }
-        else if (event.key === "Enter") {
-          const items = $$("[data-ac]", results);
-          if (items.length) {
-            event.preventDefault();
-            openExperiment(items[Math.max(activeIndex, 0)].getAttribute("data-ac"));
-          }
-        } else if (event.key === "Escape") {
-          closeList();
-          input.blur();
+    input.addEventListener("keydown", function (event) {
+      if (event.key === "ArrowDown") { event.preventDefault(); move(1); }
+      else if (event.key === "ArrowUp") { event.preventDefault(); move(-1); }
+      else if (event.key === "Enter") {
+        const items = $$("[data-ac]", results);
+        if (items.length) {
+          event.preventDefault();
+          openExperiment(items[Math.max(activeIndex, 0)].getAttribute("data-ac"));
         }
-      });
-    }
-
-    if ($("#catSearchClear")) {
-      $("#catSearchClear").addEventListener("click", function () {
-        input.value = "";
-        if (wrapper) wrapper.classList.remove("is-filled");
-        activeIndex = -1;
-        paintCards("");
+      } else if (event.key === "Escape") {
         closeList();
-        input.focus();
-      });
-    }
+        input.blur();
+      }
+    });
+
+    $("#searchClear").addEventListener("click", function () {
+      input.value = "";
+      wrapper.classList.remove("is-filled");
+      activeIndex = -1;
+      paintCards("");
+      closeList();
+      input.focus();
+    });
 
     document.addEventListener("click", function (event) {
-      if (wrapper && !wrapper.contains(event.target)) closeList();
+      if (!wrapper.contains(event.target)) closeList();
     });
 
     document.addEventListener("keydown", function (event) {
       const tag = (event.target.tagName || "").toLowerCase();
       if (event.key === "/" && tag !== "input" && tag !== "textarea") {
         event.preventDefault();
-        if (input) { input.focus(); input.select(); }
+        input.focus();
+        input.select();
       }
-      if (event.key === "Escape" && input && document.activeElement === input) closeList();
+      if (event.key === "Escape" && document.activeElement === input) closeList();
     });
 
     paintCards("");
@@ -2767,11 +2455,10 @@
 
     /* Notes carried over from the lab notebook: what the part does, the key
        points, and the traps worth knowing before running it. */
-    const sectionNotes = section.notes || section.content || "";
-    const notes = sectionNotes
+    const notes = section.notes
       ? '<div class="refbox">' +
           '<h3 class="field-label"><span class="dot"></span>Notes</h3>' +
-          '<pre class="refbox__pre">' + esc(String(sectionNotes)) + "</pre>" +
+          '<pre class="refbox__pre">' + esc(String(section.notes)) + "</pre>" +
         "</div>"
       : "";
 
@@ -2798,13 +2485,14 @@
           /* LEFT : video, then the code block underneath it */
           "<div>" +
             sectionVideoHtml(section, experiment) +
-            (code ? '<div style="margin-top:22px">' +
+            '<div style="margin-top:22px">' +
               '<h2 class="field-label"><span class="dot"></span>Code</h2>' +
               codeViewerHtml(code, fileName) +
-              '<div class="code-runbar">' +
+              (code ? '<div class="code-runbar">' +
                 '<button class="btn btn--run" type="button" data-run-code>' + ICON.play + " Run this code</button>" +
-                '<span class="code-runbar__hint">Opens Code Run with this part pre-loaded</span>' +
-              "</div></div>" : "") +
+                   '<span class="code-runbar__hint">Opens Code Run with this part pre-loaded</span>' +
+              "</div>" : "") +
+            "</div>" +
           "</div>" +
 
           /* RIGHT : details for this part */
@@ -3038,290 +2726,87 @@
   }
 
   /* ---------------------------------------------------------------------
-     PAGE - RESOURCES  (official language, library and practical materials)
+     PAGE - RESOURCES  (downloads, PDFs and reference links)
      --------------------------------------------------------------------- */
   function renderResources() {
-    const items = [];
-    function addTopics(category, group, practical, topics) {
-      topics.forEach(function (topic) {
-        items.push({ category: category, group: group, title: topic[0], description: topic[1],
-          url: topic[2], practical: practical || "", kind: "Official documentation" });
-      });
-    }
-
-    const python = "https://docs.python.org/3/";
-    addTopics("Programming Languages", "Python", "#/experiment/1", [
-      ["Python tutorial", "Language tutorial from the official Python documentation.", python + "tutorial/"],
-      ["Syntax and built-in data types", "Numbers, strings, sequences, mappings and other built-in types.", python + "library/stdtypes.html"],
-      ["Conditions and loops", "if statements, for loops, range and loop control.", python + "tutorial/controlflow.html"],
-      ["Functions", "Defining functions, arguments, return values and scopes.", python + "tutorial/controlflow.html#defining-functions"],
-      ["Lists, tuples, sets and dictionaries", "Core collection types and common operations.", python + "tutorial/datastructures.html"],
-      ["File handling", "Reading and writing text and binary files.", python + "tutorial/inputoutput.html#reading-and-writing-files"],
-      ["Exception handling", "Handling exceptions with try, except, else and finally.", python + "tutorial/errors.html"],
-      ["Classes and objects", "Classes, instances, inheritance and namespaces.", python + "tutorial/classes.html"]
-    ]);
-
-    const sqlite = "https://www.sqlite.org/";
-    addTopics("Programming Languages", "SQL · SQLite dialect", "#/codelab/sql", [
-      ["SQL basics and syntax", "SQLite SQL language reference; this compiler executes SQLite, not a MySQL server.", sqlite + "lang.html"],
-      ["CREATE TABLE", "Table definitions, column types and table constraints.", sqlite + "lang_createtable.html"],
-      ["INSERT", "Insert one or multiple rows into a table.", sqlite + "lang_insert.html"],
-      ["SELECT and WHERE", "Query expressions, filtering, joins and result columns.", sqlite + "lang_select.html"],
-      ["ORDER BY and LIMIT", "Sort result rows and limit the returned range.", sqlite + "lang_select.html#orderby"],
-      ["UPDATE", "Update values in existing rows.", sqlite + "lang_update.html"],
-      ["DELETE", "Delete rows from a table.", sqlite + "lang_delete.html"],
-      ["Aggregate functions", "COUNT, SUM, AVG, MIN, MAX and related functions.", sqlite + "lang_aggfunc.html"],
-      ["GROUP BY and HAVING", "Group rows and filter aggregate groups.", sqlite + "lang_select.html#resultset"],
-      ["JOINs", "Join behavior and join constraints in SQLite SELECT statements.", sqlite + "lang_select.html#join"],
-      ["Subqueries", "Nested SELECT statements and expression subqueries.", sqlite + "lang_expr.html#subq"],
-      ["Constraints", "PRIMARY KEY, FOREIGN KEY, UNIQUE, CHECK and NOT NULL.", sqlite + "lang_createtable.html#constraints"],
-      ["Transactions and savepoints", "BEGIN, COMMIT, ROLLBACK and SAVEPOINT commands.", sqlite + "lang_transaction.html"],
-      ["SQLite and MySQL syntax", "SQLite has no server-managed CREATE DATABASE or USE; this compiler maps those two commands to local databases.", sqlite + "quirks.html"]
-    ]);
-
-    const java = "https://docs.oracle.com/javase/tutorial/";
-    addTopics("Programming Languages", "Java", "#/codelab/java", [
-      ["Java tutorials", "Oracle's Java learning trail and language documentation.", java],
-      ["Java basics", "Getting started with the Java platform and first programs.", java + "getStarted/"],
-      ["Data types and operators", "Variables, primitive types, arrays and operators.", java + "java/nutsandbolts/"],
-      ["Conditions and loops", "Control flow, branching and iteration statements.", java + "java/nutsandbolts/flow.html"],
-      ["Arrays and strings", "Array syntax, traversal and string handling.", java + "java/nutsandbolts/arrays.html"],
-      ["Object-oriented programming", "Classes, objects, inheritance and interfaces.", java + "java/concepts/"],
-      ["Collections", "The Java Collections Framework and its interfaces.", java + "collections/"],
-      ["Exception handling", "Throwing, catching and handling exceptions.", java + "essential/exceptions/"],
-      ["File handling", "File and stream I/O concepts.", java + "essential/io/"]
-    ]);
-
-    addTopics("Programming Languages", "HTML", "#/codelab/html", [
-      ["HTML documentation", "Elements, attributes and semantic document structure.", "https://developer.mozilla.org/en-US/docs/Web/HTML"],
-      ["HTML forms", "Form controls, labels, validation and submission.", "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms"]
-    ]);
-    addTopics("Programming Languages", "CSS", "#/codelab/css", [
-      ["CSS documentation", "Selectors, properties, values and the cascade.", "https://developer.mozilla.org/en-US/docs/Web/CSS"],
-      ["CSS layout", "Responsive layout techniques including Grid and Flexbox.", "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/CSS_layout"]
-    ]);
-    addTopics("Programming Languages", "JavaScript", "#/codelab/javascript", [
-      ["JavaScript guide", "Core language concepts and reference material.", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide"],
-      ["JavaScript fundamentals", "Variables, functions, control flow and data structures.", "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting"]
-    ]);
-
-    addTopics("Libraries & Tools", "pandas · Data analysis", "#/experiment/1", [
-      ["Series and DataFrames", "Create and inspect pandas' core data structures.", "https://pandas.pydata.org/docs/user_guide/dsintro.html"],
-      ["Read and write CSV files", "Load tabular text data and write it back to disk.", "https://pandas.pydata.org/docs/user_guide/io.html#csv-text-files"],
-      ["Selection and filtering", "Select rows and columns with loc, iloc and boolean masks.", "https://pandas.pydata.org/docs/user_guide/indexing.html"],
-      ["Missing data", "Detect, remove and fill missing values.", "https://pandas.pydata.org/docs/user_guide/missing_data.html"],
-      ["Grouping and aggregation", "Split-apply-combine workflows with groupby.", "https://pandas.pydata.org/docs/user_guide/groupby.html"],
-      ["Merging and joining", "Combine DataFrames with merge and join.", "https://pandas.pydata.org/docs/user_guide/merging.html"],
-      ["Exporting data", "Write DataFrames to CSV, JSON and Excel formats.", "https://pandas.pydata.org/docs/user_guide/io.html"]
-    ]);
-    addTopics("Libraries & Tools", "NumPy · Numerical computing", "#/experiment/3", [
-      ["Array creation", "Create arrays from data and with NumPy routines.", "https://numpy.org/doc/stable/user/basics.creation.html"],
-      ["Indexing arrays", "Index, slice and select NumPy array values.", "https://numpy.org/doc/stable/user/basics.indexing.html"],
-      ["Vectorized operations", "Universal functions and element-wise operations.", "https://numpy.org/doc/stable/user/basics.ufuncs.html"],
-      ["Reshaping arrays", "Change array shapes and combine dimensions.", "https://numpy.org/doc/stable/user/quickstart.html#changing-the-shape-of-an-array"],
-      ["Aggregations", "Compute sums, means, minima and other reductions.", "https://numpy.org/doc/stable/user/basics.ufuncs.html"]
-    ]);
-    addTopics("Libraries & Tools", "Matplotlib · Visualization", "#/experiment/5", [
-      ["Quick start", "A first figure, axes and plotting call.", "https://matplotlib.org/stable/users/explain/quick_start.html"],
-      ["Line charts", "Plot lines and customize visual properties.", "https://matplotlib.org/stable/plot_types/basic/plot.html"],
-      ["Bar charts", "Create grouped and stacked bar charts.", "https://matplotlib.org/stable/plot_types/basic/bar.html"],
-      ["Histograms", "Display the distribution of numerical values.", "https://matplotlib.org/stable/plot_types/stats/hist_plot.html"],
-      ["Scatter plots", "Show the relationship between paired observations.", "https://matplotlib.org/stable/plot_types/basic/scatter_plot.html"],
-      ["Labels, legends and saved figures", "Annotate charts and save them in supported formats.", "https://matplotlib.org/stable/users/explain/axes/legend_guide.html"]
-    ]);
-    addTopics("Libraries & Tools", "Seaborn · Statistical plots", "#/experiment/5", [
-      ["Seaborn tutorial", "Overview of statistical visualization with Seaborn.", "https://seaborn.pydata.org/tutorial.html"],
-      ["Distribution plots", "Visualize univariate and bivariate distributions.", "https://seaborn.pydata.org/tutorial/distributions.html"],
-      ["Categorical plots", "Compare distributions across categories.", "https://seaborn.pydata.org/tutorial/categorical.html"],
-      ["Relational plots", "Explore relationships with scatter and line plots.", "https://seaborn.pydata.org/tutorial/relational.html"]
-    ]);
-    addTopics("Libraries & Tools", "scikit-learn · Machine learning", "#/experiment/9", [
-      ["Getting started", "Estimator API, fitting and prediction basics.", "https://scikit-learn.org/stable/getting_started.html"],
-      ["Preprocessing", "Scale and transform numeric features.", "https://scikit-learn.org/stable/modules/preprocessing.html"],
-      ["Training and testing", "Split data for training and evaluation.", "https://scikit-learn.org/stable/modules/cross_validation.html"],
-      ["K-means clustering", "Partition observations into clusters.", "https://scikit-learn.org/stable/modules/clustering.html#k-means"],
-      ["Clustering evaluation", "Evaluate clusters with measures including silhouette.", "https://scikit-learn.org/stable/modules/clustering.html#clustering-performance-evaluation"],
-      ["Model evaluation", "Metrics and validation strategies.", "https://scikit-learn.org/stable/modules/model_evaluation.html"]
-    ]);
-    addTopics("Libraries & Tools", "SQLite · Relational database", "#/codelab/sql", [
-      ["Create tables", "Define SQLite tables and constraints.", sqlite + "lang_createtable.html"],
-      ["CRUD operations", "Insert, query, update and delete data.", sqlite + "lang.html"],
-      ["Joins", "Combine rows from related tables.", sqlite + "lang_select.html#join"],
-      ["Constraints", "Enforce keys, uniqueness and checks.", sqlite + "lang_createtable.html#constraints"],
-      ["Transactions", "Control atomic operations with transactions and savepoints.", sqlite + "lang_transaction.html"]
-    ]);
-    addTopics("Libraries & Tools", "Requests · HTTP", "#/experiment/2", [
-      ["Quickstart", "HTTP requests, responses, status codes and JSON.", "https://requests.readthedocs.io/en/latest/user/quickstart/"],
-      ["Headers and authentication", "Configure headers and authentication for HTTP calls.", "https://requests.readthedocs.io/en/latest/user/quickstart/#custom-headers"],
-      ["Timeouts and errors", "Handle request failures and set timeouts.", "https://requests.readthedocs.io/en/latest/user/quickstart/#errors-and-exceptions"]
-    ]);
-    addTopics("Libraries & Tools", "Beautiful Soup · HTML parsing", "#/experiment/8", [
-      ["Beautiful Soup documentation", "Parse HTML and XML documents with Beautiful Soup.", "https://www.crummy.com/software/BeautifulSoup/bs4/doc/"],
-      ["Find elements", "Search a parsed tree with find and find_all.", "https://www.crummy.com/software/BeautifulSoup/bs4/doc/#find-all"],
-      ["Navigate the tree", "Move through parents, children and sibling elements.", "https://www.crummy.com/software/BeautifulSoup/bs4/doc/#navigating-the-tree"],
-      ["Extract text", "Read element text and attributes from parsed markup.", "https://www.crummy.com/software/BeautifulSoup/bs4/doc/#get-text"]
-    ]);
-    addTopics("Libraries & Tools", "Jupyter Notebook", "#/experiment/7", [
-      ["Jupyter documentation", "Official Jupyter project documentation and notebook resources.", "https://docs.jupyter.org/"]
-    ]);
-
-    const materials = [];
-    modules.forEach(function (module) {
-      if (module.pdf) materials.push({ category: "Study Materials", group: "Module PDFs", title: module.title,
-        description: "Module " + module.number + " study notes in the website's included PDF.",
-        url: module.pdf, local: true, kind: "PDF · Module " + module.number });
-    });
-    [
-      ["assets/downloads/iris.csv", "Iris dataset", "CSV dataset referenced by the visualization and grouping practicals.", "Dataset · CSV", "#/experiment/5"],
-      ["assets/downloads/StudentOutputs.csv", "Student outputs", "CSV output included with the file-format experiment.", "Dataset · CSV", "#/experiment/1"],
-      ["assets/downloads/StudentsOutputs.csv", "Students outputs", "CSV file included with the file-format experiment.", "Dataset · CSV", "#/experiment/1"],
-      ["assets/downloads/Student.json", "Student records", "JSON export created by the file-format experiment.", "Data file · JSON", "#/experiment/1"],
-      ["assets/downloads/Student.xlsx", "Student workbook", "Excel workbook included with the file-format experiment.", "Data file · Excel", "#/experiment/1"],
-      ["assets/downloads/Engineer.db", "Engineer SQLite database", "Database file included with Experiment 2.", "Database · SQLite", "#/experiment/2"],
-      ["assets/downloads/ds_experiment2b.db", "Experiment 2B SQLite database", "Database file included with Experiment 2.", "Database · SQLite", "#/experiment/2"],
-      ["assets/downloads/Exp7.ipynb", "Experiment 7 notebook", "Notebook file for grouping and aggregation practicals.", "Notebook · Jupyter", "#/experiment/7"]
-    ].forEach(function (item) {
-      materials.push({ category: "Study Materials", group: "Datasets & practical files", url: item[0],
-        title: item[1], description: item[2], kind: item[3], practical: item[4], local: true });
-    });
-    experiments.forEach(function (experiment) {
-      materials.push({ category: "Study Materials", group: "Experiment catalogue", title: "Experiment " + experiment.id + " · " + experiment.name,
-        description: experiment.tagline || experiment.summary || "Open the practical, source code and available materials.",
-        kind: "Practical", practical: "#/experiment/" + experiment.id });
-      (experiment.sections || []).forEach(function (section) {
-        if (!section.video || !/^assets\/videos\//.test(section.video)) return;
-        materials.push({ category: "Study Materials", group: "Practical videos", title: "Experiment " + experiment.id + " · Part " + (section.letter || ""),
-          description: section.videoDescription || section.title || experiment.name,
-          kind: "MP4 practical video", url: section.video, local: true });
-      });
-    });
-    items.push.apply(items, materials);
-
-    const categories = [];
-    items.forEach(function (item) { if (categories.indexOf(item.category) < 0) categories.push(item.category); });
-    const cardHtml = function (r) {
-      const search = (r.title + " " + r.description + " " + r.group + " " + r.kind).toLowerCase();
-      const icon = r.category === "Programming Languages" ? ICON.code : r.category === "Libraries & Tools" ? ICON.wrench : (r.kind || "").indexOf("video") !== -1 ? ICON.play : ICON.doc;
-      const localUrl = r.url ? esc(r.url) : "";
-      const documentationAction = r.url && !r.local
-        ? '<a class="btn btn--sm btn--primary" href="' + localUrl + '" target="_blank" rel="noopener noreferrer">' + ICON.external + " Official Docs</a>"
-        : r.url && r.local && r.kind.indexOf("video") !== -1
-          ? '<a class="btn btn--sm btn--primary" href="' + localUrl + '" target="_blank" rel="noopener">' + ICON.play + " Watch Demo</a>"
-          : r.url && r.local
-            ? '<a class="btn btn--sm btn--primary" href="' + localUrl + '" target="_blank" rel="noopener" download>' + ICON.download + " Download</a>"
-            : "";
-      const practicalAction = r.practical
-        ? '<a class="btn btn--sm btn--ghost" href="' + esc(r.practical) + '" data-link>' +
-            (r.practical === "#/codelab/sql" ? ICON.code + " Open SQL Compiler" : ICON.arrowRight + " Open Practical") + "</a>"
-        : "";
-      return '<article class="resource-card" data-resource-card data-category="' + esc(r.category) + '" data-search="' + esc(search) + '">' +
-        '<div class="resource-card__icon" aria-hidden="true">' + icon + '</div>' +
-        '<div class="resource-card__body"><div class="resource-card__meta"><span>' + esc(r.group) + '</span><span>' + esc(r.kind) + '</span></div>' +
-        '<h3>' + esc(r.title) + '</h3><p>' + esc(r.description) + '</p></div>' +
-        '<div class="resource-card__actions">' + documentationAction + practicalAction + '</div></article>';
-    };
-    const sections = categories.map(function (category) {
-      const categoryItems = items.filter(function (item) { return item.category === category; });
-      const groups = [];
-      categoryItems.forEach(function (item) { if (groups.indexOf(item.group) < 0) groups.push(item.group); });
-      return '<section class="resource-section" data-resource-section="' + esc(category) + '">' +
-        '<header class="resource-section__head"><h2>' + esc(category) + '</h2><span>' + categoryItems.length + (categoryItems.length === 1 ? " resource" : " resources") + '</span></header>' +
-        groups.map(function (group) {
-          const groupItems = categoryItems.filter(function (item) { return item.group === group; });
-          return '<div class="resource-group"><h3>' + esc(group) + '<span>' + groupItems.length + '</span></h3><div class="resource-grid">' + groupItems.map(cardHtml).join("") + '</div></div>';
-        }).join("") + '</section>';
+    const manifestList = [
+      {"file":"StudentOutputs.csv","usedBy":"exp1-a","what":"Student table written by to_csv(), then read back"},
+      {"file":"Student.json","usedBy":"exp1-b","what":"Student table written by to_json(orient='records')"},
+      {"file":"Student.xlsx","usedBy":"exp1-c","what":"Student table written by to_excel()"},
+      {"file":"Engineer.db","usedBy":"exp2-b","what":"SQLite database, table Engineers"},
+      {"file":"ds_experiment2b.db","usedBy":"exp2-b","what":"SQLite database, table Engineers (earlier run)"},
+      {"file":"StudentsOutputs.csv","usedBy":"exp1-a","what":"An earlier run of the same CSV export"},
+      {"file":"iris.csv","usedBy":"exp5-a","what":"Fisher's Iris measurements, used by experiment 5A"}
+    ];
+    const downloads = manifestList.map(function (d) {
+      return (
+        '<article class="card card--pad">' +
+          '<p class="eyebrow">Data file</p>' +
+          '<h2 class="sec-title" style="margin:0">' + esc(d.file) + "</h2>" +
+          '<p class="sec-sub">' + esc(d.what) + "</p>" +
+          '<div class="meta-row"><span class="chip">Used by ' + esc(d.usedBy) + "</span>" +
+            '<a class="chip chip--accent" href="assets/downloads/' + esc(d.file) + '" download>Download</a></div>' +
+        "</article>"
+      );
     }).join("");
+
+    const pdfs = modules.map(function (m) {
+      return m.pdf
+        ? '<article class="card card--pad">' +
+            '<p class="eyebrow">Module ' + esc(String(m.number)) + "</p>" +
+            '<h2 class="sec-title" style="margin:0">' + esc(m.title) + "</h2>" +
+            '<p class="sec-sub">Module document (PDF).</p>' +
+            '<div class="meta-row"><a class="chip chip--accent" href="' + esc(m.pdf) + '" target="_blank" rel="noopener">Open PDF</a></div>' +
+          "</article>"
+        : "";
+    }).join("");
+
     return (
       '<div class="page stack">' +
         crumb([{ label: "Home", href: "#/" }, { label: "Resources" }]) +
-
-        '<section class="resource-hero card card--pad">' +
-          '<p class="eyebrow">' + esc(laboratory.name) + ' · LEARNING LIBRARY</p>' +
-          '<h1 class="preview-title"><span class="hl">Learning Resources</span></h1>' +
-          '<p class="sec-sub">Explore official documentation, programming languages, libraries, practical examples, datasets, and learning materials used in Digital Laboratory experiments.</p>' +
-          '<label class="resource-search"><span class="sr-only">Search resources</span><span aria-hidden="true">' + ICON.search + '</span><input id="resourceSearch" type="search" placeholder="Search languages, libraries, topics and practicals…" autocomplete="off"><kbd>/</kbd></label>' +
-          '<div class="resource-filters" role="group" aria-label="Filter resource categories"><button class="resource-filter is-active" type="button" data-resource-filter="all">All <span>' + items.length + '</span></button>' + categories.map(function (cat) {
-            return '<button class="resource-filter" type="button" data-resource-filter="' + esc(cat) + '">' + esc(cat) + '<span>' + items.filter(function (r) { return r.category === cat; }).length + '</span></button>';
-          }).join("") + '</div>' +
+        '<section class="card card--pad">' +
+          '<p class="eyebrow">' + esc(laboratory.name) + "</p>" +
+          '<h1 class="preview-title"><span class="hl">Resources</span></h1>' +
+          '<p class="sec-sub">Downloads, module PDFs and reference files used across the laboratory.</p>' +
+          '<div class="meta-row">' +
+            '<span class="chip">' + plural(manifestList.length, "file") + "</span>" +
+            '<span class="chip">' + plural(modules.length, "module PDF") + "</span>" +
+          "</div>" +
         "</section>" +
-        '<div id="resourceLibrary">' + sections + '</div>' +
-        '<p class="resource-empty" id="resourceEmpty" hidden>No resources match this search. Try another term or clear the category filter.</p>' +
+        '<h2 class="sec-title">Downloads</h2>' +
+        '<div class="exp-grid">' + (downloads || "<p class=\"muted\">No downloads listed.</p>") + "</div>" +
+        '<h2 class="sec-title">Module documents</h2>' +
+        '<div class="exp-grid">' + (pdfs || "<p class=\"muted\">No module PDFs listed.</p>") + "</div>" +
       "</div>"
     );
   }
 
-  function wireResources() {
-    const search = $("#resourceSearch");
-    const library = $("#resourceLibrary");
-    const empty = $("#resourceEmpty");
-    if (!search || !library) return;
-    let category = "all";
-    function filter() {
-      const term = search.value.trim().toLowerCase();
-      let visible = 0;
-      $$('[data-resource-card]', library).forEach(function (card) {
-        const match = (category === "all" || card.getAttribute("data-category") === category) &&
-          card.getAttribute("data-search").indexOf(term) !== -1;
-        card.hidden = !match;
-        if (match) visible++;
-      });
-      $$('[data-resource-section]', library).forEach(function (section) {
-        section.hidden = !Array.prototype.some.call($$('[data-resource-card]', section), function (card) { return !card.hidden; });
-      });
-      empty.hidden = visible > 0;
-    }
-    search.addEventListener("input", filter);
-    $$('[data-resource-filter]').forEach(function (button) {
-      button.addEventListener("click", function () {
-        category = button.getAttribute("data-resource-filter");
-        $$('[data-resource-filter]').forEach(function (item) {
-          const active = item === button;
-          item.classList.toggle("is-active", active);
-          item.setAttribute("aria-pressed", String(active));
-        });
-        filter();
-      });
-      button.setAttribute("aria-pressed", String(button.getAttribute("data-resource-filter") === "all"));
-    });
-  }
-
   /* ---------------------------------------------------------------------
-     PAGE - PROJECTS  (capstone / case-study projects)
+     PAGE - PROJECTS  (experiment projects overview)
      --------------------------------------------------------------------- */
   function renderProjects() {
-    const cards = projects.length
-      ? projects.map(function (p) {
-          const techs = p.technologies.map(function (t) {
-            return '<span class="chip">' + esc(t) + "</span>";
-          }).join("");
-          return (
-            '<article class="card card--pad project-card">' +
-              '<p class="eyebrow">' + esc(p.category) + " &middot; " + esc(p.status) + "</p>" +
-              '<h2 class="sec-title" style="margin:0">' + esc(p.title) + "</h2>" +
-              '<p class="sec-sub">' + esc(p.description) + "</p>" +
-              '<div class="meta-row" style="margin:14px 0 0">' + techs + "</div>" +
-              '<div class="module__actions" style="margin-top:16px">' +
-                '<a class="btn btn--sm btn--primary" href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer">' + ICON.external + " Open Project</a>" +
-              "</div>" +
-            "</article>"
-          );
-        }).join("")
-      : '<div class="empty-state">' +
-        ICON.layers +
-        "<h3>No projects</h3>" +
-        '<p class="muted">The Projects page is currently empty. Experiments are available on the Experiments page.</p>' +
-      "</div>";
-
+    const cards = experiments.map(function (e) {
+      return (
+        '<article class="card card--pad">' +
+          '<p class="eyebrow">Experiment ' + esc(String(e.id)) + "</p>" +
+          '<h2 class="sec-title" style="margin:0">' + esc(e.name) + "</h2>" +
+          '<p class="sec-sub">' + esc(e.tagline || "") + "</p>" +
+          '<div class="meta-row">' +
+            '<a class="chip chip--accent" href="#/experiment/' + esc(String(e.id)) + '" data-link>Open</a>' +
+            (e.githubLink ? '<a class="chip" href="' + esc(e.githubLink) + '" target="_blank" rel="noopener">GitHub</a>' : "") +
+          "</div>" +
+        "</article>"
+      );
+    }).join("");
     return (
       '<div class="page stack">' +
         crumb([{ label: "Home", href: "#/" }, { label: "Projects" }]) +
-
         '<section class="card card--pad">' +
           '<p class="eyebrow">' + esc(laboratory.name) + "</p>" +
           '<h1 class="preview-title"><span class="hl">Projects</span></h1>' +
-          '<p class="sec-sub">Completed data-science and programming projects.</p>' +
+          '<p class="sec-sub">Laboratory experiments and case studies available in this website.</p>' +
+          '<div class="meta-row"><span class="chip">' + plural(experiments.length, "project") + "</span></div>" +
         "</section>" +
-
         '<div class="exp-grid">' + cards + "</div>" +
       "</div>"
     );
@@ -3332,7 +2817,6 @@
      --------------------------------------------------------------------- */
   function render() {
     const route = parseRoute();
-    try { applyPageTheme(route); } catch (e) {}
     const scrollY = window.scrollY;
     let pageTitle = laboratory.name;
 
@@ -3353,34 +2837,18 @@
          required 4-step experiment flow is never duplicated or altered;
          they simply bring the relevant block into view. */
       case "catalogue":
-        view.innerHTML = renderCatalogue();
-        wireCatalogue();
+        view.innerHTML = renderHome();
+        wireHome();
         pageTitle = "Experiments - " + laboratory.name;
+        scrollToBlock("#catalogue");
         break;
 
       case "student":
-        view.innerHTML = renderStudentProfile();
-        pageTitle = "Student Profile - " + laboratory.name;
+        view.innerHTML = renderHome();
+        wireHome();
+        pageTitle = "Student Card - " + laboratory.name;
+        scrollToBlock("#studentCard");
         break;
-
-      case "compiler": {
-        const slug = COMPILER_TABS.some(function (tab) { return tab.slug === route.id; }) ? route.id : "code";
-        const selected = COMPILER_TABS.filter(function (tab) { return tab.slug === slug; })[0];
-        const existingHost = document.getElementById("compilerHost");
-        if (existingHost) {
-          activateCompilerTab(slug);
-          const languageSelect = document.querySelector("#langSelect");
-          if (selected.language && languageSelect && languageSelect.value !== selected.language &&
-              window.DSCodeLab && typeof window.DSCodeLab.selectLanguage === "function") {
-            window.DSCodeLab.selectLanguage(selected.language);
-          }
-        } else {
-          view.innerHTML = renderCompilerPage(slug);
-          mountCompilerPage(document.getElementById("compilerHost"), selected.language);
-        }
-        pageTitle = "Compiler - " + laboratory.name;
-        break;
-      }
 
       case "codelab": {
         const carry = pendingLabCode;
@@ -3389,8 +2857,7 @@
           view.innerHTML = '<div id="lab2Host"></div>';
           window.DSCodeLab.mount(document.getElementById("lab2Host"), {
             code: carry ? carry.code : "",
-            name: carry ? carry.label : "",
-            language: route.id || ""
+            name: carry ? carry.label : ""
           });
           pendingLabCode = null;
         } else {
@@ -3413,7 +2880,6 @@
 
       case "resources":
         view.innerHTML = renderResources();
-        wireResources();
         pageTitle = "Resources - " + laboratory.name;
         break;
 
@@ -3472,28 +2938,17 @@
   }
 
   /* Highlights whichever top-bar link matches the current route. */
-  function applyPageTheme(route) {
-    var root = document.documentElement;
-    var name = typeof route === "string" ? route : (route && route.name) || "";
-    if (name === "codelab" || name === "compiler") root.setAttribute("data-theme", "code");
-    else if (name === "catalogue" || name === "experiment" || name === "overview" || name === "section") root.setAttribute("data-theme", "experiments");
-    else if (name === "modules" || name === "tools") root.setAttribute("data-theme", "modules");
-    else if (name === "resources") root.setAttribute("data-theme", "resources");
-    else if (name === "projects") root.setAttribute("data-theme", "projects");
-    else if (name === "profile" || name === "student") root.setAttribute("data-theme", "profile");
-    else root.setAttribute("data-theme", "home");
-  }
-
-function paintNav() {
+  function paintNav() {
     const route = parseRoute();
     let active = "dashboard";
     if (route.name === "catalogue") active = "catalogue";
-    else if (route.name === "student") active = "student";
-    else if (route.name === "codelab" || route.name === "compiler") active = "compiler";
+    else if (route.name === "student") active = "dashboard";
+    else if (route.name === "codelab") active = "codelab";
     else if (route.name === "modules") active = "modules";
     else if (route.name === "tools") active = "tools";
     else if (route.name === "resources") active = "resources";
     else if (route.name === "projects") active = "projects";
+    else if (route.name === "student") active = "student";
     else if (route.name === "experiment" || route.name === "overview" || route.name === "section") active = "catalogue";
     $$(".topnav__link").forEach(function (link) {
       const on = link.getAttribute("data-nav") === active;
@@ -3594,9 +3049,15 @@ function paintNav() {
   function initTheme() {
     const saved = localStorage.getItem("dsl-theme");
     if (saved) document.documentElement.setAttribute("data-theme", saved);
-    /* The shared theme toggle lives in assets/js/nav.js and is bound there for
-       every page (including this DS hub), so app.js does not attach its own
-       listener to #themeToggle. */
+    const btn = $("#themeToggle");
+    if (btn) {
+      btn.addEventListener("click", function () {
+        const now = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", now);
+        localStorage.setItem("dsl-theme", now);
+        toast(now === "light" ? "Light theme" : "Dark theme");
+      });
+    }
   }
 
   /* ---------------------------------------------------------------------

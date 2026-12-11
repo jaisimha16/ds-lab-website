@@ -166,27 +166,19 @@ Individual Section     header: "Experiment 1" + part letter
 Back navigation works via the breadcrumb at the top of every page and the
 prev/next buttons at the bottom.
 
-The top bar links to **Home**, **Experiments**, **Modules**, **Compiler**,
-**Resources**, **Projects** and **Tools**. Compiler (`#/compiler`) is the
-organized entry to the existing Code Run editor. Its tabs cover Code Run,
-Python, Java, SQL, JavaScript, HTML, CSS, C, C++, PHP, Kotlin, Go, Rust, C#,
-Ruby, Bash, Swift, Scala, Perl, R and Elixir, with direct routes such as
-`#/compiler/python`, `#/compiler/sql` and `#/compiler/cpp`. The original
-`#/codelab` route remains available to existing links and practicals.
+The top bar links to **Home**, **Experiments**, **Code Run**, **Modules** and
+**Tools**. Home and Experiments simply jump to the matching part of page 1, so
+the four-step flow above is never duplicated; Code Run, Modules and Tools are
+their own pages (`#/codelab`, `#/modules`, `#/tools`).
 
 ---
 
 ## 3b. Code Run - many languages, nothing to install
 
-The main-navigation **Compiler** page (`#/compiler`) organizes the existing
-editor into a tab for every supported language: Code Run, Python, Java, SQL,
-JavaScript, HTML, CSS, C, C++, PHP, Kotlin, Go, Rust, C#, Ruby, Bash, Swift,
-Scala, Perl, R and Elixir. Direct language routes such as `#/compiler/sql` load
-that language in the same workspace. The original **Code Run** route
-(`#/codelab`) remains available for existing links. The editor and runner live
-in `assets/js/codelab.js`, plus a small companion, `assets/js/codelab-py.js`,
-that supplies the few Python packages Pyodide is missing (see below). The lab
-exposes one function:
+**Code Run** (`#/codelab`) is a full editor plus runner. It lives in its own file,
+`assets/js/codelab.js`, plus a small companion, `assets/js/codelab-py.js`, that
+supplies the few Python packages Pyodide is missing (see below). The lab exposes
+one function:
 
 ```js
 window.DSCodeLab.mount(hostElement, { code, name })
@@ -202,7 +194,7 @@ self-contained.
 |---|---|---|
 | Python 3.12 | Pyodide (CPython -> WebAssembly) in a Worker | first run only |
 | JavaScript | Web Worker | no |
-| SQL | SQLite compiled to WebAssembly in a dedicated Worker | first run only |
+| SQL | SQLite via Pyodide | first run only |
 | HTML / CSS | sandboxed `<iframe>` | no |
 | Java, C, C++, C#, Go, Rust, Kotlin, PHP, Ruby, Bash, Swift, Scala, Perl, R, Elixir | Judge0 container | yes, every run |
 
@@ -211,32 +203,6 @@ Judge0 instance (`https://ce.judge0.com` by default), which builds and runs them
 in a container and returns stdout, stderr, compiler diagnostics, execution time
 and memory. **Your source code leaves your machine for those languages only.**
 Python, JavaScript, SQL, HTML and CSS never leave the browser.
-
-### SQL practice mode
-
-Choose **SQL** in Code Run to open the SQLite practice controls. The compiler
-executes genuine SQLite statements in a dedicated WebAssembly worker. **Run Query**
-executes the selected text, or the statement at the editor cursor; **Run All**
-executes statements in order and stops at the first error. Each result set is
-rendered as a table, and statement status reports affected rows and errors.
-A failed run shows SQLite's actual message, a plain-language hint and the
-statement that failed.
-
-The Students sample includes Departments, Courses and Enrollments with foreign
-keys, plus an Employees table. An Employees-only sample and a categorized query
-library are also available. Practice data is stored locally in browser storage
-and can be restored with **Reset Database**. No query or database contents are
-sent to a server.
-
-The query engine is real SQLite, not a MySQL server. A deliberately limited
-compatibility layer maps `CREATE DATABASE college;` and `USE college;` to
-separate in-browser SQLite connections, so the supplied college example runs
-without mixing its tables with the sample database. Database names must be
-simple unquoted identifiers. `INT` and `VARCHAR(n)` are accepted as SQLite type
-declarations, but retain SQLite's type-affinity semantics. Other SQL statements
-follow the browser's SQLite version; vendor-specific MySQL behavior is not
-emulated. Database contents are stored locally in browser storage and are never
-sent to a server.
 
 To point at your own Judge0 (recommended for a college deployment, and required
 for real Java 8 - see below) set this in the browser console once:
@@ -289,26 +255,14 @@ one that admits a gap:
 
 ### Editor features
 
-The editor is [Monaco](https://microsoft.github.io/monaco-editor/) 0.52.2
-(the engine behind VS Code), pinned on jsDelivr and loaded on demand. If the
-CDN is blocked, the original textarea editor stays available so the page and
-runner keep working.
-
-- Syntax highlighting for every supported language, line numbers, bracket
-  matching, current-line highlight, folding and indent guides.
-- Real auto-indent, auto-closing brackets and quotes, multi-cursor editing,
-  find/replace, undo/redo and comment toggling.
+- Syntax highlighting, line-number gutter, auto-indent on Enter and `{`/`:`.
 - Error lines from a Python traceback or compiler diagnostic are marked in the
-  gutter and highlighted; the first error is scrolled into view.
-- Autocomplete for language keywords and builtins, with Tab/Enter to accept.
-- Formatting (re-indent), Copy, Reset to starter, font-size controls, word
-  wrap and a full-screen editor. Font size and wrap are remembered.
-- `Ctrl`+`Enter` or `F5` run, `Ctrl`+`S` save, `Ctrl`+`F` find, `Ctrl`+`/`
-  comment, `Tab` indent. Both dark and light themes use a code-specific palette.
-- Edits are autosaved to the workspace (after a short debounce) so a refresh
-  does not lose the current draft; **Save** still creates a version snapshot.
-- Responsive down to 320 px, with the editor and output stacked on smaller
-  screens.
+  gutter and highlighted.
+- Autocomplete for keywords and builtins, with Tab/Enter to accept.
+- Formatting (re-indent), Copy, Clear.
+- `Ctrl`+`Enter` or `F5` run, `Ctrl`+`S` save, `Tab` indent.
+- Dark and light themes; the editor uses a code-specific palette in each.
+- Responsive down to 320 px.
 
 ### Files, folders and version history
 
@@ -467,4 +421,3 @@ Change those five values and the whole site re-themes.
 | Add recordings | drop the mp4s into `assets/videos/` using the names in its README |
 
 After any edit: **save, then press Ctrl+F5** to force a refresh.
-
