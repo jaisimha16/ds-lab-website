@@ -53,17 +53,18 @@ var labMeta = {
 ```js
 const student = {
   photo: "",                           // "" = nice initials placeholder
-  name: "Surivi Shiva Kumar",
-  idNumber: "24102A030120",
-  section: "CSE-DS-2",
-  faculty: "S. Bosu Babu",
+  name: "Your Name",
+  idNumber: "YOUR-ID",
+  section: "YOUR-SECTION",
+  faculty: "Faculty Name",
   profession: "Assistant Professor"
 };
 ```
 
-**To use a real photograph:** save it as `assets/img/student-photo.jpg`
-(portrait, roughly 3:4, e.g. 600 × 800) and set `photo: "assets/img/student-photo.jpg"`.
-The photo area is clearly framed so it is obvious where the picture belongs.
+**Profile photo:** `photo` accepts a path to your own image (portrait,
+roughly 3:4, e.g. 600 × 800). Leave it as `""` and the student card shows the
+student's initials placeholder instead. The photo area is clearly framed so it
+is obvious where the picture belongs.
 
 ### 2.3 Experiments
 
@@ -410,7 +411,7 @@ Change those five values and the whole site re-themes.
 | I want to… | Do this |
 |---|---|
 | Change my name / roll number | edit `student` in `assets/js/data.js` |
-| Add my photo | save as `assets/img/student-photo.jpg`, set `student.photo` |
+| Add my photo | set `student.photo` to your own image path (leave `""` for the initials placeholder) |
 | Fix the subject code | edit `labMeta.subjectCode` |
 | Add a YouTube video | set `youtubeVideo` (ID or URL); clear `previewVideo` if you want the thumbnail instead of the hover preview |
 | Run Python code | open **Code Run** from the top bar, or press **Run this code** on any part page |

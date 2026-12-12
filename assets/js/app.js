@@ -164,7 +164,7 @@
     { key: "photo", label: "Photo path / URL", group: "student", req: false, max: 300,
       rx: /^(?:https?:\/\/|assets\/|\.?\.?\/)[^\s]+\.(?:png|jpe?g|webp|gif|avif)$/i,
       rxMsg: "Use an image path or URL ending in .jpg, .png, .webp or .gif.",
-      hint: "Optional. Leave empty for the initials placeholder, for example assets/img/student-photo.jpg" },
+      hint: "Optional. Leave empty to use the initials placeholder." },
     { key: "email", label: "Email", group: "student", req: false, max: 120,
       rx: /^(?:$|[^\s@]+@[^\s@]+\.[^\s@]{2,})/, rxMsg: "Enter a valid email address." },
     { key: "phone", label: "Phone", group: "student", req: false, max: 24 },
@@ -3014,9 +3014,8 @@
     return links.join("");
   }
 
-  /* Exactly three small circular social icons for the Student Card. A URL
-     left empty renders the icon as an inactive hint instead of a link, so
-     the row always shows GitHub / LinkedIn / Instagram. */
+  /* Small circular social icons for the Student Card. Icons whose URL is
+     left empty are hidden. */
   function socialIconsHtml() {
     const cfg = window.social || {};
     const items = [
@@ -3024,17 +3023,12 @@
       { key: "linkedinUrl", label: "LinkedIn", icon: ICON.linkedin },
       { key: "instagramUrl", label: "Instagram", icon: ICON.instagram }
     ];
-    return items.map(function (i) {
-      const url = cfg[i.key];
-      if (url) {
-        return (
-          '<a class="soc" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" ' +
-            'aria-label="' + esc(i.label) + '">' + i.icon + "</a>"
-        );
-      }
+    return items.filter(function (i) {
+      return cfg[i.key];
+    }).map(function (i) {
       return (
-        '<span class="soc is-empty" title="Add your ' + esc(i.label) +
-          " URL via Edit Student Card" + '" aria-label="' + esc(i.label) + ' (not set)">' + i.icon + "</span>"
+        '<a class="soc" href="' + esc(cfg[i.key]) + '" target="_blank" rel="noopener noreferrer" ' +
+          'aria-label="' + esc(i.label) + '">' + i.icon + "</a>"
       );
     }).join("");
   }

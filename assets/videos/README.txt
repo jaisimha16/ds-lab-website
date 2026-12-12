@@ -88,6 +88,6 @@ presentable while you are still recording.
 
   Student photograph
 --------------------------------------------------------------------------------
-  Put your photo at:  assets/img/student-photo.jpg
-  ...then set `photo: "assets/img/student-photo.jpg"` in assets/js/data.js.
+  Set `photo` in assets/js/data.js to the path of your own image.
+  Leave `photo: ""` to display the student's initials placeholder.
   Portrait orientation, roughly 3:4 (for example 600 x 800 pixels).
