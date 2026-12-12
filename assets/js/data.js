@@ -1,851 +1,882 @@
-/*==========================================================================
-  DIGITAL LABORATORY
-  ----------------------------------------------------------------------
-  THIS IS THE ONLY FILE YOU NEED TO EDIT FOR CONTENT.
-  Every piece of text, link, video and code shown on the website is
-  read from this file. Nothing is hard-coded inside the UI.
+/* =====================================================================
+   data.js  —  THE ONLY FILE YOU NEED TO EDIT
+   ---------------------------------------------------------------------
+   Everything shown on the site comes from this file:
 
-  HOW TO UPDATE:
-    1. STUDENT      -> change photo / name / id / section / faculty / profession
-    2. SUBJECT CODE -> change labMeta.subjectCode
-    3. EXPERIMENTS   -> edit or append objects in the `experiments` array
-    4. SECTIONS     -> the `sections` array of any experiment. Add or remove
-                        freely; the website renders however many you define.
-    5. VIDEOS       -> drop .mp4 files into assets/videos/ using the exact
-                        filenames listed in assets/videos/README.txt
-    6. CODE         -> replace the `code` string for any section
-    7. MODULES      -> the `modules` array maps the syllabus to experiments
-    8. TOOLS        -> the `tools` array lists libraries the experiments use
+     LAB.brand        laboratory name and subject code
+     LAB.student      the ID card on the home page (photo, name, id ...)
+     LAB.experiments  every experiment, its videos, links, summary and
+                      its sections (A, B, C ... — as many as you add)
 
-  After editing, just refresh the browser. No build step, no server needed.
-==========================================================================*/
+   Each experiment:
+   ---------------------------------------------------------------------
+   {
+     id: 1,                              // number, also used in the URL
+     name: "Experiment name",
+     previewVideo: "assets/video/exp1-preview.mp4",   // hover preview
+     youtubeVideo: "abc123XYZ",          // YouTube video ID (or null)
+     youtubeLink: "https://youtu.be/abc123XYZ",       // shown as a link
+     githubLink: "https://github.com/...",            // repository link
+     summary: "Summary of Experiment",
+     sections: [
+       { letter: "A", title: "Section title",
+         video: "assets/video/exp1-a.mp4",
+         code: "import pandas as pd\n..." },
+       { letter: "B", ... }              // add as many sections as needed
+     ]
+   }
 
-/* -------------------------------------------------------------------------
-   1. LABORATORY BRANDING
-   ------------------------------------------------------------------------- */
-var laboratory = {
-  name: "Digital Laboratory",
-  tagline: "Digital Laboratory"
+   Adding a new experiment: copy a whole { ... } block inside
+   LAB.experiments, change the values, save. Nothing else to touch.
+   ===================================================================== */
+var LAB = {
+  "brand": {
+    "laboratory": "Data Science Digital Library",
+    "subjectCode": "22DS102006"
+  },
+  "student": {
+    "photo": "assets/img/student-j14.png",
+    "name": "Satharu Jayasimha Reddy",
+    "idNumber": "24102A030110",
+    "section": "2",
+    "branch": "CSE (Data Science)",
+    "faculty": "S.Bosu Babu",
+    "profession": "Assistant Professor",
+    "subjectCode": "22DS102006",
+    "university": "Mohan Babu University",
+    "github": "https://github.com/jaisimha16",
+    "instagram": "https://www.instagram.com/jai_simha__14/?hl=en"
+  },
+  "experiments": [
+    {
+      "id": 1,
+      "name": "Import and Export in CSV, JSON and Excel Formats",
+      "previewVideo": "assets/video/exp1-preview.mp4",
+      "youtubeVideo": null,
+      "youtubeLink": null,
+      "githubLink": "https://github.com/jaisimha16",
+      "summary": "Reads an existing CSV into pandas, then builds a small student table in memory and writes it back out as CSV, JSON and Excel. Each half of the experiment ends by reading the file it just produced, so the output is verified rather than assumed. It also shows where the row index sneaks into a file and how to stop that.",
+      "sections": [
+        {
+          "letter": "A",
+          "title": "Read a CSV file and inspect it",
+          "video": "assets/video/exp1-a.mp4",
+          "code": "import pandas as pd\nimport openpyxl\n\ndf=pd.read_csv('car_dataset_40x20.csv')\nprint(df.head())\n\ndf.shape\n\ndf.columns\n"
+        },
+        {
+          "letter": "B",
+          "title": "Write a DataFrame to CSV and read it back",
+          "video": "assets/video/exp1-b.mp4",
+          "code": "import pandas as pd\n\nStudent_data={\n    \"Roll_no\":[10,11,12,13],\n    \"name\":[\"Ganesh\",\"mani\",\"nithin\",\"Chandhu\"],\n    \"Dept\":[\"CSE\",\"IT\",\"ECE\",\"CSE\"],\n}\ndf=pd.DataFrame(Student_data)\ndf\ndf.to_csv(\"Student_output.txt\")\nprint(\"Succes\")\ndf\nnf=pd.read_csv(\"Student_output.txt\")\nnf\ndf.columns\n"
+        },
+        {
+          "letter": "C",
+          "title": "Export to JSON and read it back",
+          "video": "assets/video/exp1-c.mp4",
+          "code": "import pandas as pd\n\nStudent_data={\n    \"Roll_no\":[10,11,12,13],\n    \"name\":[\"Ganesh\",\"mani\",\"nithin\",\"Chandhu\"],\n    \"Dept\":[\"CSE\",\"IT\",\"ECE\",\"CSE\"],\n}\ndf=pd.DataFrame(Student_data)\ndf.to_json(\"Students.json\",orient='records',indent=4)\nprint(\"JSon file created\")\ndf=pd.read_json('Students.json')\nprint(\"Student Data\")\ndf\n"
+        },
+        {
+          "letter": "D",
+          "title": "Export to Excel and read it back",
+          "video": "assets/video/exp1-d.mp4",
+          "code": "import pandas as pd\n\nStudent_data={\n    \"Roll_no\":[10,11,12,13],\n    \"name\":[\"Ganesh\",\"mani\",\"nithin\",\"Chandhu\"],\n    \"Dept\":[\"CSE\",\"IT\",\"ECE\",\"CSE\"],\n}\ndf=pd.DataFrame(Student_data)\ndf.to_excel(\"Student.xlsx\",sheet_name=\"Student details\",index=False)\nprint(\"Data written succesfully in excel\")\ndf=pd.read_excel(\"Student.xlsx\",sheet_name=\"Student details\")\nprint(\"Data from excel file\")\ndf\n"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Web Data Retrieval and SQLite Storage",
+      "previewVideo": "assets/video/exp2-preview.mp4",
+      "youtubeVideo": null,
+      "youtubeLink": null,
+      "githubLink": "https://github.com/jaisimha16",
+      "summary": "Two halves that cover both ends of a data pipeline. Part A calls the pandas GitHub issues endpoint and turns the JSON response into a table. Part B creates an SQLite table, inserts rows, reads them through pandas, then updates and deletes, finishing with commit so the file on disk actually changes.",
+      "sections": [
+        {
+          "letter": "A",
+          "title": "Fetch a REST endpoint with requests",
+          "video": "assets/video/exp2-a.mp4",
+          "code": "import requests\nimport pandas as pd\nimport sqlite3\n\nurl='https://api.github.com/repos/pandas-dev/pandas/issues'\nresponses=requests.get(url)\nissues=responses.json()\ndf_issues=pd.DataFrame(issues)\nprint(df_issues[['id','title','state']].head())\n"
+        },
+        {
+          "letter": "B",
+          "title": "Create, query, update and delete in SQLite",
+          "video": "assets/video/exp2-b.mp4",
+          "code": "import requests\nimport pandas as pd\nimport sqlite3\n\nconn=sqlite3.connect(\"Students.db\")\ncursor=conn.cursor()\ncursor.execute(\"CREATE TABLE IF NOT EXISTS Students (id INTEGER,name TEXT)\")\ncursor.execute(\"INSERT INTO Students VALUES(1,'ganesh')\")\nconn.commit()\ncursor.execute(\"INSERT INTO Students VALUES(2,'mani')\")\nconn.commit()\ndf=pd.read_sql_query(\"SELECT * FROM Students\",conn)\nprint(df)\ncursor.execute(\"DELETE FROM Students WHERE id=1\")\ncursor.execute(\"UPDATE Students SET name ='Alice' where id=1\")\nconn.commit()\nconn.commit()\nconn.close()\n"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Missing Values, Encoding, Outliers and Regular Expressions",
+      "previewVideo": "assets/video/exp3-preview.mp4",
+      "youtubeVideo": null,
+      "youtubeLink": null,
+      "githubLink": "https://github.com/jaisimha16",
+      "summary": "Four independent cleaning tasks on pandas. Missing values are detected with isna and then either dropped or filled. A text column is mapped to numbers with .map. Random data is scanned for values beyond +/-3 sigma. Finally a raw string is split on whitespace using a regular expression.",
+      "sections": [
+        {
+          "letter": "A",
+          "title": "Find, drop and fill missing values",
+          "video": "assets/video/exp3-a.mp4",
+          "code": "import numpy as np\nimport pandas as pd\n\ndata={'A':[1,2,np.nan],'B':[4,np.nan,np.nan]}\ndf=pd.DataFrame(data)\nprint(df.isna())\ndf_clean=df.dropna()\ndf_filled=df.fillna(0)\nprint()\nprint(df_clean)\nprint()\nprint(df_filled)\n"
+        },
+        {
+          "letter": "B",
+          "title": "Encode a text column and rename columns",
+          "video": "assets/video/exp3-b.mp4",
+          "code": "import pandas as pd\n\ndf=pd.DataFrame({'gender':['male','female']})\ndf['gender_num']=df['gender'].map({'male':1,'female':0})\ndf_renamed=df.rename(columns={'gender':'Gender'})\nprint(df_renamed)\n"
+        },
+        {
+          "letter": "C",
+          "title": "Detect outliers with a threshold",
+          "video": "assets/video/exp3-c.mp4",
+          "code": "import numpy as np\nimport pandas as pd\n\ndata=pd.DataFrame(np.random.randn(100,3))\noutliers=(data>3)|(data<-3)\nprint(outliers.sum())\ndata\n"
+        },
+        {
+          "letter": "D",
+          "title": "Split a string with a regular expression",
+          "video": "assets/video/exp3-d.mp4",
+          "code": "import re\n\ntxt=\"this is \\t a \\n test\"\nsplit_txt=re.split(r'\\st',txt)\nprint(split_txt)\n"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "MultiIndex, Reshaping and Combining DataFrames",
+      "previewVideo": "assets/video/exp4-preview.mp4",
+      "youtubeVideo": null,
+      "youtubeLink": null,
+      "githubLink": "https://github.com/jaisimha16",
+      "summary": "Three ways of reshaping data that is already in pandas. A MultiIndex is built from two label arrays and used to select both whole groups and single cells. A two-level table is pivoted out with unstack and folded back with stack. Two frames with different keys are joined with an outer merge and then filled column by column using combine_first.",
+      "sections": [
+        {
+          "letter": "A",
+          "title": "Build a MultiIndex Series and select from it",
+          "video": "assets/video/exp4-a.mp4",
+          "code": "import pandas as pd\nindex = [\n    ['Engineering','Engineering','Science','Science'],\n    ['CSE','ECE','Physics','Chemistry']\n]\nmulti_index = pd.MultiIndex.from_arrays(index,names=['Department','Branch'])\nmarks = pd.Series([85,78,92,88],index=multi_index)\nprint(\"Original Series:\")\nprint(marks)\nprint(\"\\nData for Engineering:\")\nprint(marks.loc['Engineering'])\nprint(\"\\nData for CSE:\")\nprint(marks.loc[('Engineering', 'CSE')])\nprint(\"\\nData for Science:\")\nprint(marks.loc['Science'])\n"
+        },
+        {
+          "letter": "B",
+          "title": "Reshape with unstack and stack",
+          "video": "assets/video/exp4-b.mp4",
+          "code": "import pandas as pd\nindex = pd.MultiIndex.from_tuples(\n    [\n        ('Engineering','CSE'),\n        ('Engineering','ECE'),\n        ('Science','Physics'),\n        ('Science','Chemistry')\n    ],\n    names=['Department','Branch']\n)\n\ndata = pd.DataFrame(\n    {\n        '2025':[85,78,92,88],\n        '2026':[90,82,95,91]\n    },\n    index=index\n)\nprint(\"Original Tabular Data:\")\nprint(data)\nunstacked_data = data.unstack()\nprint(\"\\nData after Unstack():\")\nprint(unstacked_data)\nstacked_data = unstacked_data.stack()\nprint(\"\\nData after Stack():\")\nprint(stacked_data)\n"
+        },
+        {
+          "letter": "C",
+          "title": "Join two frames with outer merge and combine_first",
+          "video": "assets/video/exp4-c.mp4",
+          "code": "import pandas as pd\ndf1 = pd.DataFrame(\n    {\n        'Name':['Ravi','Sita','Arun'],\n        'Marks':[85,None,78],\n        'Grade':['A','B',None]\n    },\n    index=[101,102,103]\n)\n\ndf2 = pd.DataFrame(\n    {\n        'Name':['Ravi','Sita','Kiran'],\n        'Marks': [90,88,82],\n        'Grade': [None,'A','B']\n    },\n    index=[101,102,104]\n)\nprint(\"First DataFrame:\")\nprint(df1)\nprint(\"\\nSecond DataFrame:\")\nprint(df2)\nmerged = pd.merge(\n    df1,\n    df2,\n    left_index=True,\n    right_index=True,\n    how='outer',\n    suffixes=('_DF1', '_DF2')\n)\nprint(\"\\nMerged DataFrame:\")\nprint(merged)\ncombined = df1.combine_first(df2)\nprint(\"\\nDataFrame after combine_first():\")\nprint(combined)\n"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Data Visualisation with Matplotlib and Seaborn",
+      "previewVideo": "assets/video/exp5-preview.mp4",
+      "youtubeVideo": null,
+      "youtubeLink": null,
+      "githubLink": "https://github.com/jaisimha16",
+      "summary": "The longest experiment and the one that produced the most output. It loads the Iris dataset from a public URL and prints its shape, dtypes and describe block, then draws five different views of it. The remaining parts build grouped and stacked bar charts, a histogram paired with a density curve, a scatter plot with its correlation coefficient, and a box plot comparing three departments.",
+      "sections": [
+        {
+          "letter": "A",
+          "title": "Load Iris, inspect it, and draw five plots",
+          "video": "assets/video/exp5-a.mp4",
+          "code": "import pandas as pd\nimport matplotlib.pyplot as plt\nimport seaborn as sns\n# Load online dataset\nurl = \"https://raw.githubusercontent.com/mwaskom/seaborn-data/master/iris.csv\"\ndf = pd.read_csv(url)\n# Display first five records\nprint(\"First Five Records:\")\nprint(df.head())\n# Display dataset information\nprint(\"\\nDataset Information:\")\nprint(df.info())\n# Display statistical summary\nprint(\"\\nStatistical Summary:\")\nprint(df.describe())\n# ---------------------------------------------------\n# 1. Matplotlib-Line Plot\n# ---------------------------------------------------\nplt.figure(figsize=(8,5))\nplt.plot(df.index,df[\"sepal_length\"],label=\"Sepal Length\")\nplt.plot(df.index,df[\"petal_length\"],label=\"Petal Length\")\nplt.xlabel(\"Sample Index\")\nplt.ylabel(\"Length\")\nplt.title(\"Sepal Length and Petal Length\")\nplt.legend()\nplt.grid()\nplt.show()\n# ---------------------------------------------------\n# 2. Seaborn-Scatter Plot\n# ---------------------------------------------------\nplt.figure(figsize=(8,5))\nsns.scatterplot(\n    data=df,\n    x=\"sepal_length\",\n    y=\"petal_length\",\n    hue=\"species\"\n)\nplt.title(\"Sepal Length vs Petal Length\")\nplt.xlabel(\"Sepal Length\")\nplt.ylabel(\"Petal Length\")\nplt.show()\n# ---------------------------------------------------\n# 3. Seaborn-Histogram\n# ---------------------------------------------------\nplt.figure(figsize=(8, 5))\nsns.histplot(\n    data=df,\n    x=\"sepal_length\",\n    hue=\"species\",\n    kde=True\n)\nplt.title(\"Distribution of Sepal Length\")\nplt.xlabel(\"Sepal Length\")\nplt.ylabel(\"Frequency\")\nplt.show()\n# ---------------------------------------------------\n# 4. Seaborn-Box Plot\n# ---------------------------------------------------\nplt.figure(figsize=(8, 5))\nsns.boxplot(\n    data=df,\n    x=\"species\",\n    y=\"petal_length\"\n)\nplt.title(\"Petal Length by Species\")\nplt.xlabel(\"Species\")\nplt.ylabel(\"Petal Length\")\nplt.show()\n# ---------------------------------------------------\n# 5. Seaborn-Pair Plot\n# ---------------------------------------------------\nsns.pairplot(\n    df,\n    hue=\"species\"\n)\nplt.show()\n"
+        },
+        {
+          "letter": "B",
+          "title": "Two stacked axes with annotations, saved to PNG",
+          "video": "assets/video/exp5-b.mp4",
+          "code": "import matplotlib.pyplot as plt\nmonths=[\"Jan\",\"Feb\",\"Mar\",\"Apr\",\"May\",\"Jun\"]\nsales=[120,150,180,160,220,250]\nexpenses=[80,100,120,110,140,160]\nfig,ax=plt.subplots(2,1,figsize=(10,8))\nax[0].plot(months,sales,marker=\"o\",linewidth=2,label=\"Sales\")\nax[0].set_title(\"Monthly Sales\")\nax[0].set_xlabel(\"Month\")\nax[0].set_ylabel(\"Sales\")\nax[0].set_xticks(range(len(months)))\nax[0].set_xticklabels(months)\nax[0].annotate(\"Highest Sales\",xy=(5,250),xytext=(3.5,270),arrowprops=dict(arrowstyle=\"->\"))\nax[0].legend()\nax[0].grid(True)\nax[1].plot(months,expenses,marker=\"s\",linewidth=2,label=\"Expenses\")\nax[1].set_title(\"Monthly Expenses\")\nax[1].set_xlabel(\"Month\")\nax[1].set_ylabel(\"Expenses\")\nax[1].set_xticks(range(len(months)))\nax[1].set_xticklabels(months)\nax[1].annotate(\"Highest Expense\",xy=(5,160),xytext=(3.5,180),arrowprops=dict(arrowstyle=\"->\"))\nax[1].legend()\nax[1].grid(True)\nfig.suptitle(\"Monthly Sales and Expenses Analysis\",fontsize=16)\nplt.tight_layout()\nplt.savefig(\"monthly_sales_expenses.png\",dpi=300,bbox_inches=\"tight\")\nplt.show()\n"
+        },
+        {
+          "letter": "C",
+          "title": "Grouped bar chart straight from a DataFrame",
+          "video": "assets/video/exp5-c.mp4",
+          "code": "import pandas as pd\nimport matplotlib.pyplot as plt\ndata={\n'Python':[85,90,78,88],\n'Java':[75,82,80,85],\n'C++':[80,76,85,90]\n}\ndf=pd.DataFrame(data,index=['Student1','Student2','Student3','Student4'])\nprint(\"DataFrame:\")\nprint(df)\ndf.plot(kind='bar',figsize=(8,5))\nplt.title(\"Student Marks in Different Programming Languages\")\nplt.xlabel(\"Students\")\nplt.ylabel(\"Marks\")\nplt.xticks(rotation=0)\nplt.legend(title=\"Subjects\")\nplt.tight_layout()\nplt.show()\n"
+        },
+        {
+          "letter": "D",
+          "title": "Stacked bar chart",
+          "video": "assets/video/exp5-d.mp4",
+          "code": "import pandas as pd\nimport matplotlib.pyplot as plt\ndata={\n'Python':[85,90,78,88],\n'Java':[75,82,80,85],\n'C++':[80,76,85,90]\n}\ndf=pd.DataFrame(data,index=['Student1','Student2','Student3','Student4'])\nprint(\"DataFrame:\")\nprint(df)\ndf.plot(kind='bar',stacked=True,figsize=(8,5))\nplt.title(\"Stacked Bar Plot of Student Marks\")\nplt.xlabel(\"Students\")\nplt.ylabel(\"Total Marks\")\nplt.xticks(rotation=0)\nplt.legend(title=\"Subjects\")\nplt.tight_layout()\nplt.show()\n"
+        },
+        {
+          "letter": "E",
+          "title": "Histogram and density curve",
+          "video": "assets/video/exp5-e.mp4",
+          "code": "import pandas as pd\nimport matplotlib.pyplot as plt\nimport seaborn as sns\ndata=[45,50,52,55,58,60,62,65,68,70,72,75,78,80,82,85,88,90,92,95]\ndf=pd.DataFrame({'Marks':data})\nprint(\"Observed Data:\")\nprint(df)\nplt.figure(figsize=(8,5))\nsns.histplot(df['Marks'],bins=6,kde=False)\nplt.title(\"Histogram of Marks\")\nplt.xlabel(\"Marks\")\nplt.ylabel(\"Frequency\")\nplt.tight_layout()\nplt.show()\nplt.figure(figsize=(8,5))\nsns.kdeplot(df['Marks'],fill=True)\nplt.title(\"Density Plot of Marks\")\nplt.xlabel(\"Marks\")\nplt.ylabel(\"Density\")\nplt.tight_layout()\nplt.show()\n"
+        },
+        {
+          "letter": "F",
+          "title": "Scatter plot and correlation coefficient",
+          "video": "assets/video/exp5-f.mp4",
+          "code": "import pandas as pd\nimport matplotlib.pyplot as plt\nstudy_hours=[1,2,3,4,5,6,7,8,9,10]\nmarks=[45,50,55,60,65,70,72,80,85,90]\ndf=pd.DataFrame({'Study_Hours':study_hours,'Marks':marks})\nprint(\"Data:\")\nprint(df)\nplt.figure(figsize=(8,5))\nplt.scatter(df['Study_Hours'],df['Marks'])\nplt.title(\"Relationship Between Study Hours and Marks\")\nplt.xlabel(\"Study Hours\")\nplt.ylabel(\"Marks\")\nplt.grid(True)\nplt.tight_layout()\nplt.show()\ncorrelation=df['Study_Hours'].corr(df['Marks'])\nprint(\"\\nCorrelation Coefficient:\",round(correlation,2))\n"
+        },
+        {
+          "letter": "G",
+          "title": "Box plot comparing three departments",
+          "video": "assets/video/exp5-g.mp4",
+          "code": "import pandas as pd\nimport matplotlib.pyplot as plt\nimport seaborn as sns\ndata={\n'Department':['CSE','CSE','CSE','CSE','CSE','ECE','ECE','ECE','ECE','ECE','EEE','EEE','EEE','EEE','EEE'],\n'Marks':[78,85,90,72,88,65,70,82,75,80,60,68,72,76,85]\n}\ndf=pd.DataFrame(data)\nprint(\"Data:\")\nprint(df)\nplt.figure(figsize=(8,5))\nsns.boxplot(x='Department',y='Marks',data=df)\nplt.title(\"Marks Distribution by Department\")\nplt.xlabel(\"Department\")\nplt.ylabel(\"Marks\")\nplt.grid(axis='y',linestyle='--',alpha=0.5)\nplt.tight_layout()\nplt.show()\n"
+        }
+      ]
+    }
+
+,
+    {
+      "id": 6,
+      "name": "Time Series Analysis with Pandas",
+      "previewVideo": null,
+      "youtubeVideo": null,
+      "youtubeLink": null,
+      "githubLink": "https://github.com/jaisimha16",
+      "summary": "Creates a time series from datetime objects, generates a DatetimeIndex with date_range, localizes and converts timezones, performs period arithmetic and frequency conversion, converts Series and DataFrames to periods, and resamples, downsamples and upsamples time series.",
+      "sections": [
+        {
+          "letter": "A",
+          "title": "Create a time series from datetime objects",
+          "video": null,
+          "code": "import pandas as pd\n\n# Create datetime objects\ndates = pd.to_datetime([\n    '2026-01-01',\n    '2026-01-02',\n    '2026-01-03',\n    '2026-01-04',\n    '2026-01-05'\n])\n\n# Create data\ntemperature = [28, 30, 29, 31, 32]\n\n# Create time series with timestamps as index\ntime_series = pd.Series(\n    temperature,\n    index=dates\n)\n\n# Display the time series\nprint(\"Time Series:\")\nprint(time_series)"
+        },
+        {
+          "letter": "B",
+          "title": "Generate a DatetimeIndex with date_range",
+          "video": null,
+          "code": "import pandas as pd\n\n# Generate a DatetimeIndex with 7 dates\ndate_index = pd.date_range(\n    start='2026-01-01',\n    periods=7,\n    freq='D'\n)\n\n# Display the DatetimeIndex\nprint(\"Generated DatetimeIndex:\")\nprint(date_index)"
+        },
+        {
+          "letter": "C",
+          "title": "Timezone localization and conversion",
+          "video": null,
+          "code": "import pandas as pd\n\n--------------------------------------------------\n1. Generate date range by setting a time zone\n--------------------------------------------------\n\nindia_dates = pd.date_range(\n    start='2026-01-01 09:00',\n    periods=3,\n    freq='h',\n    tz='Asia/Kolkata'\n)\n\nprint(\"1. Date Range with Asia/Kolkata Time Zone:\")\nprint(india_dates)\n\n\n--------------------------------------------------\n2. Create a timezone-naive DatetimeIndex\n--------------------------------------------------\n\ndates = pd.date_range(\n    start='2026-01-01 09:00',\n    periods=3,\n    freq='h'\n)\n\nprint(\"\\n2. Timezone-naive Date Range:\")\nprint(dates)\n\n\n--------------------------------------------------\n3. Localize the timezone\n--------------------------------------------------\n\nlocalized_dates = dates.tz_localize('Asia/Kolkata')\n\nprint(\"\\n3. After Localizing to Asia/Kolkata:\")\nprint(localized_dates)\n\n\n--------------------------------------------------\n4. Convert to another timezone using tz_convert()\n--------------------------------------------------\n\nnew_york_dates = localized_dates.tz_convert(\n    'America/New_York'\n)\n\nprint(\"\\n4. Converted to America/New_York:\")\nprint(new_york_dates)\n\n\n-------------------------------------------------\n5. Create another time series in a different\n   timezone\n--------------------------------------------------\n\nindia_series = pd.Series(\n    [100, 200, 300],\n    index=localized_dates\n)\n\nnew_york_series = pd.Series(\n    [400, 500, 600],\n    index=new_york_dates\n)\n\nprint(\"\\n5. India Time Series:\")\nprint(india_series)\n\nprint(\"\\nNew York Time Series:\")\nprint(new_york_series)\n\n\n--------------------------------------------------\n6. Combine two different timezone series\n--------------------------------------------------\n\ncombined_series = pd.concat([\n    india_series,\n    new_york_series\n])\n\nprint(\"\\n6. Combined Time Series:\")\nprint(combined_series)\n\nSample Output\n1. Date Range with Time Zone\n1. Date Range with Asia/Kolkata Time Zone:\n\nDatetimeIndex(['2026-01-01 09:00:00+05:30',\n               '2026-01-01 10:00:00+05:30',\n               '2026-01-01 11:00:00+05:30'],\n              dtype='datetime64[ns, Asia/Kolkata]', freq='h')\n2. Timezone-Naive Date Range\n2. Timezone-naive Date Range:\n\nDatetimeIndex(['2026-01-01 09:00:00',\n               '2026-01-01 10:00:00',\n               '2026-01-01 11:00:00'],\n              dtype='datetime64[ns]', freq='h')\n3. Localized Time Zone\n3. After Localizing to Asia/Kolkata:\n\nDatetimeIndex(['2026-01-01 09:00:00+05:30',\n               '2026-01-01 10:00:00+05:30',\n               '2026-01-01 11:00:00+05:30'],\n              dtype='datetime64[ns, Asia/Kolkata]', freq='h')\n4. Converted to New York Time\n4. Converted to America/New_York:\n\nDatetimeIndex(['2025-12-31 22:30:00-05:00',\n               '2025-12-31 23:30:00-05:00',\n               '2026-01-01 00:30:00-05:00'],\n              dtype='datetime64[ns, America/New_York]', freq='h')\n5. Time Series\n5. India Time Series:\n\n2026-01-01 09:00:00+05:30    100\n2026-01-01 10:00:00+05:30    200\n2026-01-01 11:00:00+05:30    300\ndtype: int64\nNew York Time Series:\n\n2025-12-31 22:30:00-05:00    400\n2025-12-31 23:30:00-05:00    500\n2026-01-01 00:30:00-05:00    600\ndtype: int64\n6. Combined Time Series\n6. Combined Time Series:\n\n2025-12-31 22:30:00-05:00    400\n2025-12-31 23:30:00-05:00    500\n2026-01-01 00:30:00-05:00    600\n2026-01-01 09:00:00+05:30    100\n2026-01-01 10:00:00+05:30    200\n2026-01-01 11:00:00+05:30    300\ndtype: int64\n\n\n\n\tPerform period arithmetic such as adding and subtracting integers from periods and construct range of periods using period_range function."
+        },
+        {
+          "letter": "D",
+          "title": "Period arithmetic and period_range",
+          "video": null,
+          "code": "import pandas as pd\n\n# Create a monthly Period\np = pd.Period('2026-01', freq='M')\n\nprint(\"Original Period:\")\nprint(p)\n\n# Add integers to the period\nprint(\"\\nAfter adding 2:\")\nprint(p + 2)\n\nprint(\"\\nAfter adding 5:\")\nprint(p + 5)\n\n# Subtract integers from the period\nprint(\"\\nAfter subtracting 1:\")\nprint(p - 1)\n\nprint(\"\\nAfter subtracting 3:\")\nprint(p - 3)\n\n# Create a range of monthly periods\nperiods = pd.period_range(\n    start='2026-01',\n    periods=6,\n    freq='M'\n)\n\nprint(\"\\nRange of Periods:\")\nprint(periods)\nSample Output\nOriginal Period:\n2026-01\n\nAfter adding 2:\n2026-03\n\nAfter adding 5:\n2026-06\n\nAfter subtracting 1:\n2025-12\n\nAfter subtracting 3:\n2025-10\n\nRange of Periods:\nPeriodIndex(['2026-01', '2026-02', '2026-03',\n             '2026-04', '2026-05', '2026-06'],\n            dtype='period[M]')\n\n\t\nConvert Periods and Periodlndex objects to another frequency with asfreq method."
+        },
+        {
+          "letter": "E",
+          "title": "Convert period frequencies with asfreq",
+          "video": null,
+          "code": "import pandas as pd\n\n--------------------------------------------------\n1. Create a monthly Period\n---------------------------------------------------\n\np = pd.Period('2026-01', freq='M')\n\nprint(\"Original Period:\")\nprint(p)\n\n\n---------------------------------------------------\n2. Convert monthly Period to daily frequency\n---------------------------------------------------\n\ndaily_start = p.asfreq('D', how='start')\n\nprint(\"\\nMonthly Period converted to Daily (Start):\")\nprint(daily_start)\n\n\ndaily_end = p.asfreq('D', how='end')\n\nprint(\"\\nMonthly Period converted to Daily (End):\")\nprint(daily_end)\n\n\n---------------------------------------------------\n 3. Create a PeriodIndex\n ---------------------------------------------------\n\nperiod_index = pd.period_range(\n    start='2026-01',\n    periods=3,\n    freq='M'\n)\n\nprint(\"\\nOriginal PeriodIndex:\")\nprint(period_index)\n\n\n ---------------------------------------------------\n 4. Convert PeriodIndex to daily frequency\n ---------------------------------------------------\n\ndaily_period_index = period_index.asfreq(\n    'D',\n    how='start'\n)\n\nprint(\"\\nPeriodIndex converted to Daily Frequency:\")\nprint(daily_period_index)\n\n\n ---------------------------------------------------\n 5. Convert PeriodIndex to daily frequency at end\n ---------------------------------------------------\n\ndaily_period_index_end = period_index.asfreq(\n    'D',\n    how='end'\n)\n\nprint(\"\\nPeriodIndex converted to Daily Frequency (End):\")\nprint(daily_period_index_end)\n\nSample Output\nOriginal Period:\n2026-01\n\nMonthly Period converted to Daily (Start):\n2026-01-01\n\nMonthly Period converted to Daily (End):\n2026-01-31\n\nOriginal PeriodIndex:\nPeriodIndex(['2026-01', '2026-02', '2026-03'],\n            dtype='period[M]')\n\nPeriodIndex converted to Daily Frequency:\nPeriodIndex(['2026-01-01', '2026-02-01', '2026-03-01'],\n            dtype='period[D]')\n\nPeriodIndex converted to Daily Frequency (End):\nPeriodIndex(['2026-01-31', '2026-02-28', '2026-03-31'],\n            dtype='period[D]')\n\t\nConvert Series and DataFrame objects indexed by timestamps to periods with the to_period method."
+        },
+        {
+          "letter": "F",
+          "title": "Convert Series and DataFrame to periods",
+          "video": null,
+          "code": "import pandas as pd\n\n--------------------------------------------------\n 1. Create a Series with timestamp index\n--------------------------------------------------\n\ndates = pd.to_datetime([\n    '2026-01-10',\n    '2026-02-15',\n    '2026-03-20',\n    '2026-04-25'\n])\n\nsales = pd.Series(\n    [1000, 1500, 1800, 2200],\n    index=dates\n)\n\nprint(\"Original Series:\")\nprint(sales)\n\n\n--------------------------------------------------\n 2. Convert Series from timestamps to monthly periods\n-------------------------------------------------\n\nperiod_series = sales.to_period('M')\n\nprint(\"\\nSeries converted to Monthly Periods:\")\nprint(period_series)\n\n\n--------------------------------------------------\n3. Create a DataFrame with timestamp index\n--------------------------------------------------\n\ndf = pd.DataFrame(\n    {\n        'Sales': [1000, 1500, 1800, 2200],\n        'Profit': [200, 300, 400, 500]\n    },\n    index=dates\n)\n\nprint(\"\\nOriginal DataFrame:\")\nprint(df)\n\n\n --------------------------------------------------\n 4. Convert DataFrame to monthly periods\n --------------------------------------------------\n\nperiod_df = df.to_period('M')\n\nprint(\"\\nDataFrame converted to Monthly Periods:\")\nprint(period_df)\n\nSample Output\n1. Original Series\nOriginal Series:\n2026-01-10    1000\n2026-02-15    1500\n2026-03-20    1800\n2026-04-25    2200\ndtype: int64\n2. Series Converted to Monthly Periods\nSeries converted to Monthly Periods:\n2026-01    1000\n2026-02    1500\n2026-03    1800\n2026-04    2200\nFreq: M, dtype: int64\n3. Original DataFrame\nOriginal DataFrame:\n            Sales  Profit\n2026-01-10   1000     200\n2026-02-15   1500     300\n2026-03-20   1800     400\n2026-04-25   2200     500\n4. DataFrame Converted to Monthly Periods\nDataFrame converted to Monthly Periods:\n         Sales  Profit\n2026-01   1000     200\n2026-02   1500     300\n2026-03   1800     400\n2026-04   2200     500\n\nFreq: M\n\n\n\n\n\tPerform resampling, downsampling and upsampling for the time series."
+        },
+        {
+          "letter": "G",
+          "title": "Resampling, downsampling and upsampling",
+          "video": null,
+          "code": "import pandas as pd\n\n --------------------------------------------------\n 1. Create an hourly time series\n --------------------------------------------------\n\ndates = pd.date_range(\n    start='2026-01-01 00:00',\n    periods=12,\n    freq='h'\n)\n\nvalues = [10, 12, 15, 14, 18, 20,\n          22, 21, 25, 28, 30, 32]\n\ntime_series = pd.Series(\n    values,\n    index=dates\n)\n\nprint(\"Original Hourly Time Series:\")\nprint(time_series)\n\n\n --------------------------------------------------\n 2. Resampling - calculate 3-hourly mean\n --------------------------------------------------\n\nresampled = time_series.resample('3h').mean()\n\nprint(\"\\nResampled Time Series - 3 Hour Mean:\")\nprint(resampled)\n\n\n --------------------------------------------------\n 3. Downsampling - Hourly to 4-hourly\n --------------------------------------------------\n\ndownsampled = time_series.resample('4h').sum()\n\nprint(\"\\nDownsampled Time Series - 4 Hour Sum:\")\nprint(downsampled)\n\n\n --------------------------------------------------\n 4. Upsampling - Hourly to 30-minute intervals\n --------------------------------------------------\n\nupsampled = time_series.resample('30min').asfreq()\n\nprint(\"\\nUpsampled Time Series - 30 Minute:\")\nprint(upsampled)\n\n\n --------------------------------------------------\n 5. Upsampling with Forward Fill\n --------------------------------------------------\n\nupsampled_ffill = time_series.resample('30min').ffill()\n\nprint(\"\\nUpsampled Time Series using Forward Fill:\")\nprint(upsampled_ffill)\n\nSample Output\n1. Original Time Series\nOriginal Hourly Time Series:\n\n2026-01-01 00:00:00    10\n2026-01-01 01:00:00    12\n2026-01-01 02:00:00    15\n2026-01-01 03:00:00    14\n2026-01-01 04:00:00    18\n2026-01-01 05:00:00    20\n2026-01-01 06:00:00    22\n2026-01-01 07:00:00    21\n2026-01-01 08:00:00    25\n2026-01-01 09:00:00    28\n2026-01-01 10:00:00    30\n2026-01-01 11:00:00    32\nFreq: h, dtype: int64\n\n2. Resampling\nThe hourly data is resampled into 3-hour intervals and the mean is calculated.\nResampled Time Series - 3 Hour Mean:\n\n2026-01-01 00:00:00    12.333333\n2026-01-01 03:00:00    17.333333\n2026-01-01 06:00:00    22.666667\n2026-01-01 09:00:00    30.000000\nFreq: 3h, dtype: float64\nFor example:\n(10 + 12 + 15) / 3 = 12.33\n\n3. Downsampling\nHourly data is reduced to 4-hour intervals and the values are summed.\nDownsampled Time Series - 4 Hour Sum:\n\n2026-01-01 00:00:00    51\n2026-01-01 04:00:00    81\n2026-01-01 08:00:00    115\nFreq: 4h, dtype: int64\nFor example:\n10 + 12 + 15 + 14 = 51\n\n4. Upsampling\nHourly data is increased to 30-minute intervals.\nUpsampled Time Series - 30 Minute:\n\n2026-01-01 00:00:00    10.0\n2026-01-01 00:30:00     NaN\n2026-01-01 01:00:00    12.0\n2026-01-01 01:30:00     NaN\n2026-01-01 02:00:00    15.0\n2026-01-01 02:30:00     NaN\n2026-01-01 03:00:00    14.0\n...\nFreq: 30min, dtype: float64\nThe newly created 30-minute timestamps contain NaN because no original observation exists at those times.\n\n5. Upsampling Using Forward Fill\nThe missing values can be filled using ffill():\nUpsampled Time Series using Forward Fill:\n\n2026-01-01 00:00:00    10\n2026-01-01 00:30:00    10\n2026-01-01 01:00:00    12\n2026-01-01 01:30:00    12\n2026-01-01 02:00:00    15\n2026-01-01 02:30:00    15\n2026-01-01 03:00:00    14\n...\nFreq: 30min, dtype: int64\n\nMy Programs : \nTime Series Analysis\na. Create Time Series\n\nrng = pd.date_range('2023-01-01', periods=6, freq='D')\nts = pd.Series(np.random.randn(len(rng)), index=rng)\nprint(ts)\n\nb. Time Zone Conversion\n\nts_utc = ts.tz_localize('UTC')\nts_ind = ts_utc.tz_convert('Asia/Kolkata')\nprint(ts_ind)\n\nc. Period Arithmetic and Conversion\n\np = pd.Period('2024Q1')\nprint(p + 1)\nprint(p.asfreq('M', 'end'))\n\nd. Resampling\n\nts = pd.Series(np.random.randn(100),\n               index=pd.date_range('2024-01-01', periods=100))\nts_monthly = ts.resample('M').mean()\nprint(ts_monthly)"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Data Aggregation with groupby",
+      "previewVideo": null,
+      "youtubeVideo": null,
+      "youtubeLink": null,
+      "githubLink": "https://github.com/jaisimha16",
+      "summary": "Creates a tabular dataset as a DataFrame and splits it into groups using groupby with single and multiple keys, selects single and multiple columns, and computes summary statistics such as mean marks by department and by department and year.",
+      "sections": [
+        {
+          "letter": "A",
+          "title": "Group by single and multiple keys",
+          "video": null,
+          "code": "import pandas as pd\n\n# Create a tabular dataset\ndata = {\n    'Name': ['Ravi', 'Sita', 'Arun', 'Priya', 'Kiran', 'Anil', 'Lakshmi', 'Rahul'],\n    'Department': ['CSE', 'CSE', 'ECE', 'ECE', 'CSE', 'ECE', 'CSE', 'ECE'],\n    'Year': [2, 2, 3, 3, 2, 3, 3, 2],\n    'Marks': [85, 90, 78, 88, 75, 82, 95, 70]\n}\n\n# Create DataFrame\ndf = pd.DataFrame(data)\n\nprint(\"Original DataFrame:\")\nprint(df)\n\n*/ # 1. Group by a SINGLE KEY  */\n\nprint(\"\\n1. Group by Department:\")\n\ngroup1 = df.groupby('Department')\n\nfor name, group in group1:\n    print(\"\\nDepartment:\", name)\n    print(group)\n\n# Calculate average marks for each department\nprint(\"\\nAverage Marks by Department:\")\nprint(df.groupby('Department')['Marks'].mean())\n\n*/ # 2. Group by MULTIPLE KEYS */ \n\nprint(\"\\n2. Group by Department and Year:\")\n\ngroup2 = df.groupby(['Department', 'Year'])\n\nfor name, group in group2:\n    print(\"\\nGroup:\", name)\n    print(group)\n\n# Calculate average marks for each Department and Year\nprint(\"\\nAverage Marks by Department and Year:\")\nprint(df.groupby(['Department', 'Year'])['Marks'].mean())"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "Web Scraping and Sentiment Analysis of Product Reviews",
+      "previewVideo": null,
+      "youtubeVideo": null,
+      "youtubeLink": null,
+      "githubLink": "https://github.com/jaisimha16",
+      "summary": "Extracts product reviews with Beautiful Soup, performs exploratory text analysis and WordCloud generation, analyzes stopword, numeric, word, character and average word length distributions, calculates sentiment with NLTK and VADER, and visualizes sentiment intensity with a scatter plot.",
+      "sections": [
+        {
+          "letter": "A",
+          "title": "Web scraping product reviews with Beautiful Soup",
+          "video": null,
+          "code": "For a reproducible experiment, save an authorized review page as reviews.html and run the following code. The CSS selectors must match the structure of the saved page.\nfrom bs4 import BeautifulSoup\nimport pandas as pd\n\n# Read the permitted, locally saved HTML file\nwith open(\"reviews.html\", \"r\", encoding=\"utf-8\") as file:\n    html_content = file.read()\n\nsoup = BeautifulSoup(html_content, \"html.parser\")\n\n# Update these selectors to match the source HTML\nreview_blocks = soup.select(\".review\")\n\nrecords = []\n\nfor block in review_blocks:\n    review_element = block.select_one(\".review-text\")\n    rating_element = block.select_one(\".rating\")\n    title_element = block.select_one(\".review-title\")\n\n    review_text = (\n        review_element.get_text(\" \", strip=True)\n        if review_element else \"\"\n    )\n\n    rating_text = (\n        rating_element.get_text(\" \", strip=True)\n        if rating_element else \"\"\n    )\n\n    title = (\n        title_element.get_text(\" \", strip=True)\n        if title_element else \"\"\n    )\n\n    if review_text:\n        records.append({\n            \"title\": title,\n            \"review\": review_text,\n            \"rating\": rating_text\n        })\n\ndf = pd.DataFrame(records)\n\ndf.to_csv(\"product_reviews.csv\", index=False, encoding=\"utf-8-sig\")\n\nprint(df.head())\nprint(\"Total reviews extracted:\", len(df))\nprint(\"Saved to product_reviews.csv\")"
+        },
+        {
+          "letter": "B",
+          "title": "EDA and WordCloud generation",
+          "video": null,
+          "code": "Run this code after completing Experiment 1. It creates three WordClouds and saves the sentiment labels for reuse in later experiments.\nimport pandas as pd\nimport matplotlib.pyplot as plt\nfrom wordcloud import WordCloud\nfrom vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer\n# Load extracted reviews\ndf = pd.read_csv(\"product_reviews.csv\")\ndf[\"review\"] = df[\"review\"].fillna(\"\").astype(str)\n# Initialize sentiment analyzer\nanalyzer = SentimentIntensityAnalyzer()\ndef classify_sentiment(text):\n    score = analyzer.polarity_scores(text)[\"compound\"]\n    if score >= 0.05:\n        return \"Positive\"\n    elif score <= -0.05:\n        return \"Negative\"\n    return \"Neutral\"\ndf[\"sentiment\"] = df[\"review\"].apply(classify_sentiment)\ndef generate_wordcloud(text, title, filename):\n    if not text.strip():\n        print(f\"No text available for: {title}\")\n        return\n\n    cloud = WordCloud(\n        width=1200,\n        height=600,\n        background_color=\"white\",\n        max_words=150,\n        collocations=False\n    ).generate(text)\n    plt.figure(figsize=(12, 6))\n    plt.imshow(cloud, interpolation=\"bilinear\")\n    plt.axis(\"off\")\n    plt.title(title)\n    plt.tight_layout()\n    plt.savefig(filename, dpi=300, bbox_inches=\"tight\")\n    plt.show()\n# All reviews\nall_text = \" \".join(df[\"review\"])\ngenerate_wordcloud(\n    all_text, \"WordCloud - All Reviews\", \"wordcloud_all.png\"\n)\n# Positive reviews\npositive_text = \" \".join(\n    df.loc[df[\"sentiment\"] == \"Positive\", \"review\"]\n)\ngenerate_wordcloud(\n    positive_text, \"WordCloud - Positive Reviews\",\n    \"wordcloud_positive.png\"\n)\n# Negative reviews\nnegative_text = \" \".join(\n    df.loc[df[\"sentiment\"] == \"Negative\", \"review\"]\n)\ngenerate_wordcloud(\n    negative_text, \"WordCloud - Negative Reviews\",\n    \"wordcloud_negative.png\"\n)\ndf.to_csv(\"product_reviews_analyzed.csv\", index=False)\nprint(df[\"sentiment\"].value_counts())\nprint(\"WordCloud images saved successfully.\")"
+        },
+        {
+          "letter": "C",
+          "title": "Stopword, numeric and length distributions",
+          "video": null,
+          "code": "import re\nimport pandas as pd\nimport nltk\nimport matplotlib.pyplot as plt\nimport seaborn as sns\nfrom nltk.corpus import stopwords\nfrom collections import Counter\n\nnltk.download(\"stopwords\", quiet=True)\n\ndf = pd.read_csv(\"product_reviews.csv\")\ndf[\"review\"] = df[\"review\"].fillna(\"\").astype(str)\n\nstop_words = set(stopwords.words(\"english\"))\n\ndef analyze_review(text):\n    tokens = re.findall(r\"\\b[\\w']+\\b\", text.lower())\n    words = re.findall(r\"\\b[A-Za-z]+\\b\", text)\n    numeric_tokens = re.findall(r\"\\b\\d+(?:\\.\\d+)?\\b\", text)\n\n    stopword_tokens = [\n        token for token in tokens if token in stop_words\n    ]\n\n    return pd.Series({\n        \"word_count\": len(tokens),\n        \"character_count\": len(text),\n        \"numeric_count\": len(numeric_tokens),\n        \"stopword_count\": len(stopword_tokens),\n        \"average_word_length\": (\n            sum(len(word) for word in words) / len(words)\n            if words else 0\n        )\n    })\n\nstatistics = df[\"review\"].apply(analyze_review)\ndf = pd.concat([df, statistics], axis=1)\n\n# Save calculated statistics\ndf.to_csv(\"review_statistics.csv\", index=False)\n\n# Plot distributions\ncolumns = [\n    (\"stopword_count\", \"Stopword Count\"),\n    (\"numeric_count\", \"Numeric Token Count\"),\n    (\"word_count\", \"Word Count\"),\n    (\"character_count\", \"Character Count\"),\n    (\"average_word_length\", \"Average Word Length\")\n]\n\nfig, axes = plt.subplots(3, 2, figsize=(14, 15))\naxes = axes.flatten()\n\nfor i, (column, title) in enumerate(columns):\n    sns.histplot(\n        data=df, x=column, kde=True,\n        ax=axes[i], bins=20\n    )\n    axes[i].set_title(title)\n    axes[i].set_xlabel(title)\n    axes[i].set_ylabel(\"Number of Reviews\")\naxes[-1].axis(\"off\")\nplt.tight_layout()\nplt.savefig(\"review_statistics_distributions.png\", dpi=300)\nplt.show()\n# Most common stopwords\nall_tokens = re.findall(\n    r\"\\b[\\w']+\\b\",\n    \" \".join(df[\"review\"]).lower()\n)\nstopword_frequency = Counter(\n    token for token in all_tokens if token in stop_words\n)\nprint(\"Top 10 stopwords:\")\nprint(stopword_frequency.most_common(10))\n\nprint(\"\\nDescriptive statistics:\")\nprint(df[[\n    \"stopword_count\",\n    \"numeric_count\",\n    \"word_count\",\n    \"character_count\",\n    \"average_word_length\"\n]].describe())"
+        },
+        {
+          "letter": "D",
+          "title": "Sentiment analysis with NLTK and VADER",
+          "video": null,
+          "code": "import pandas as pd\nimport nltk\nfrom nltk.sentiment.vader import SentimentIntensityAnalyzer as NLTKVADER\nfrom vaderSentiment.vaderSentiment import (\n    SentimentIntensityAnalyzer as StandaloneVADER\n)\n\n# Download VADER lexicon for NLTK\nnltk.download(\"vader_lexicon\", quiet=True)\n\ndf = pd.read_csv(\"product_reviews.csv\")\ndf[\"review\"] = df[\"review\"].fillna(\"\").astype(str)\n\n# Initialize both implementations\nnltk_analyzer = NLTKVADER()\nvader_analyzer = StandaloneVADER()\n\ndef classify(score):\n    if score >= 0.05:\n        return \"Positive\"\n    elif score <= -0.05:\n        return \"Negative\"\n    return \"Neutral\"\n\n# NLTK VADER scores\nnltk_scores = df[\"review\"].apply(\n    nltk_analyzer.polarity_scores\n)\n\ndf[\"nltk_positive\"] = nltk_scores.apply(lambda x: x[\"pos\"])\ndf[\"nltk_negative\"] = nltk_scores.apply(lambda x: x[\"neg\"])\ndf[\"nltk_neutral\"] = nltk_scores.apply(lambda x: x[\"neu\"])\ndf[\"nltk_compound\"] = nltk_scores.apply(lambda x: x[\"compound\"])\n\n# Standalone VADER scores\nvader_scores = df[\"review\"].apply(\n    vader_analyzer.polarity_scores\n)\n\ndf[\"vader_positive\"] = vader_scores.apply(lambda x: x[\"pos\"])\ndf[\"vader_negative\"] = vader_scores.apply(lambda x: x[\"neg\"])\ndf[\"vader_neutral\"] = vader_scores.apply(lambda x: x[\"neu\"])\ndf[\"vader_compound\"] = vader_scores.apply(lambda x: x[\"compound\"])\n\ndf[\"nltk_sentiment\"] = df[\"nltk_compound\"].apply(classify)\ndf[\"vader_sentiment\"] = df[\"vader_compound\"].apply(classify)\n\n# Display sample results\nprint(df[[\n    \"review\",\n    \"nltk_compound\",\n    \"nltk_sentiment\",\n    \"vader_compound\",\n    \"vader_sentiment\"\n]].head(10).to_string(index=False))\n\n# Count sentiment categories\nprint(\"\\nNLTK sentiment distribution:\")\nprint(df[\"nltk_sentiment\"].value_counts())\n\nprint(\"\\nStandalone VADER sentiment distribution:\")\nprint(df[\"vader_sentiment\"].value_counts())\n\n# Save output\ndf.to_csv(\"sentiment_analysis_results.csv\", index=False)\nprint(\"\\nResults saved to sentiment_analysis_results.csv\")"
+        },
+        {
+          "letter": "E",
+          "title": "Scatter intensity plot of sentiments",
+          "video": null,
+          "code": "The following code uses the results produced in Experiment 4.\nimport pandas as pd\nimport matplotlib.pyplot as plt\nimport seaborn as sns\n\n# Load sentiment analysis results\ndf = pd.read_csv(\"sentiment_analysis_results.csv\")\n\n# Ensure valid compound scores\ndf[\"vader_compound\"] = pd.to_numeric(\n    df[\"vader_compound\"], errors=\"coerce\"\n)\n\ndf = df.dropna(subset=[\"vader_compound\"]).reset_index(drop=True)\n\n# Assign review indices\ndf[\"review_index\"] = range(1, len(df) + 1)\n\n# Set consistent sentiment colors\npalette = {\n    \"Positive\": \"green\",\n    \"Negative\": \"red\",\n    \"Neutral\": \"gray\"\n}\n\nplt.figure(figsize=(14, 7))\n\nsns.scatterplot(\n    data=df,\n    x=\"review_index\",\n    y=\"vader_compound\",\n    hue=\"vader_sentiment\",\n    palette=palette,\n    s=70,\n    alpha=0.8\n)\n\n# Sentiment classification thresholds\nplt.axhline(\n    y=0.05, color=\"green\", linestyle=\"--\",\n    label=\"Positive threshold\"\n)\nplt.axhline(\n    y=-0.05, color=\"red\", linestyle=\"--\",\n    label=\"Negative threshold\"\n)\nplt.axhline(\n    y=0, color=\"black\", linestyle=\":\",\n    label=\"Neutral reference\"\n)\n\nplt.ylim(-1.05, 1.05)\nplt.xlabel(\"Review Index\")\nplt.ylabel(\"VADER Compound Sentiment Score\")\nplt.title(\"Sentiment Intensity of Product Reviews\")\nplt.legend(loc=\"best\")\nplt.grid(alpha=0.25)\nplt.tight_layout()\n\nplt.savefig(\"sentiment_intensity_scatter.png\", dpi=300)\nplt.show()\n\nprint(\"Scatter intensity plot saved successfully.\")"
+        }
+      ]
+    }  ],
+
+  /* =====================================================================
+     modules — the five course modules the experiments are organised into.
+     Each module lists the ids of the experiments that belong to it, so the
+     experiment data above never has to change when the grouping changes.
+     ===================================================================== */
+  "modules": [
+    { "id": 1, "title": "Types of Data Analysis",
+      "description": "A structured learning module covering the major approaches used to understand, explain, predict, and support decisions from data, based on modules/DS1.pdf.",
+      "expIds": [1] },
+    { "id": 2, "title": "Extracting Meaning from Data",
+      "description": "A learning module on extracting useful information and meaning from raw data, based on modules/DS2.pdf.",
+      "expIds": [2] },
+    { "id": 3, "title": "Feature Selection and Decision Tree Foundations",
+      "description": "A learning module covering feature types, feature selection methods, redundancy, feature engineering, leakage, validation, decision-tree structure, splitting criteria, pruning, complexity, interpretation, evaluation, and practical workflows, based on modules/DS3.pdf.",
+      "expIds": [3] },
+    { "id": 4, "title": "Ensemble Learning",
+      "description": "A learning module covering ensemble foundations, bagging, bootstrap sampling, random forests, out-of-bag error, boosting, AdaBoost, gradient boosting, voting, stacking, blending, diversity, evaluation, tuning, explainability, applications, and practical workflows, based on modules/DS4.pdf.",
+      "expIds": [4] },
+    { "id": 5, "title": "Dimensionality Reduction",
+      "description": "A learning module covering why high-dimensional data is hard to analyze, and major linear and nonlinear methods such as PCA, SVD, LDA, t-SNE, UMAP, Random Projection, Autoencoders and Manifold Learning, based on modules/DS5.pdf.",
+      "expIds": [5] }
+  ],
+
+  /* =====================================================================
+     materials — the actual module study files in the modules/ folder.
+     One entry per PDF: its title, file path, page count and the chapter
+     titles in order (chapter N starts on PDF page N+1, used for the
+     embedded PDF viewer jump links). The originals are never modified.
+     ===================================================================== */
+  "materials": [
+    {
+      "id": 1,
+      "title": "Types of Data Analysis",
+      "file": "modules/DS1.pdf",
+      "pages": 30,
+      "description": "A structured learning module covering the major approaches used to understand, explain, predict, and support decisions from data.",
+      "chapters": [
+        "Introduction to Data Analysis",
+        "Major Types of Data Analysis",
+        "Descriptive Data Analysis",
+        "Diagnostic Data Analysis",
+        "Exploratory Data Analysis (EDA)",
+        "Inferential Data Analysis",
+        "Predictive Data Analysis",
+        "Prescriptive Data Analysis",
+        "Qualitative Data Analysis",
+        "Quantitative Data Analysis",
+        "Univariate Analysis",
+        "Bivariate Analysis",
+        "Multivariate Analysis",
+        "Statistical Analysis",
+        "Time-Series Analysis",
+        "Correlation Analysis",
+        "Regression Analysis",
+        "Classification Analysis",
+        "Cluster Analysis",
+        "Factor and Dimensionality Analysis",
+        "Causal Data Analysis",
+        "Diagnostic and Root-Cause Techniques",
+        "Text and Sentiment Analysis",
+        "Spatial and Geospatial Analysis",
+        "Real-Time and Streaming Analysis",
+        "Data Analysis Tools",
+        "Data Cleaning and Preparation",
+        "Choosing the Right Analysis Method",
+        "Communicating Data Analysis Results & Summary, Best Practices and Review"
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Extracting Meaning from Data",
+      "file": "modules/DS2.pdf",
+      "pages": 30,
+      "description": "A comprehensive study module covering data interpretation, context, data quality, descriptive statistics, visualization, patterns, relationships, qualitative and text analysis, segmentation, causal reasoning, prediction, decision-making, communication, and ethics.",
+      "chapters": [
+        "Introduction to Extracting Meaning from Data",
+        "Data, Information, Knowledge and Insight",
+        "Asking the Right Analytical Question",
+        "Understanding Context and Domain Knowledge",
+        "Understanding Data Types and Their Meaning",
+        "Data Quality and Reliability",
+        "Data Cleaning and Preparation",
+        "Organizing and Structuring Data",
+        "Descriptive Statistics for Meaning",
+        "Comparing Groups and Benchmarks",
+        "Finding Trends Over Time",
+        "Detecting Patterns and Relationships",
+        "Visualization as a Meaning-Extraction Tool",
+        "Choosing the Right Chart and Avoiding Misleading Visuals",
+        "Understanding Distributions",
+        "Outliers, Anomalies and Exceptional Events",
+        "Missing Data and What It Can Mean",
+        "Statistical Significance and Practical Meaning",
+        "Sampling and Generalization",
+        "Extracting Meaning from Qualitative Data",
+        "Text Analysis and Natural Language",
+        "Segmentation and Hidden Group Differences",
+        "From Pattern to Insight",
+        "Causal Thinking and Evidence",
+        "Predictive Insights and Forecasting",
+        "Turning Insights into Decisions",
+        "Communicating Insights Clearly",
+        "Ethical and Responsible Interpretation",
+        "Summary, Best Practices and Review"
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Feature Selection and Decision Tree Foundations",
+      "file": "modules/DS3.pdf",
+      "pages": 30,
+      "description": "A comprehensive module covering feature types, feature selection methods, redundancy, feature engineering, leakage, validation, decision-tree structure, splitting criteria, classification and regression trees, pruning, complexity, interpretation, evaluation, and practical workflows.",
+      "chapters": [
+        "Introduction to Feature Selection and Decision Trees",
+        "Machine Learning Features and Data Preparation",
+        "Why Feature Selection Is Important",
+        "Filter Methods for Feature Selection",
+        "Wrapper Methods for Feature Selection",
+        "Embedded Methods for Feature Selection",
+        "Correlation, Redundancy and Multicollinearity",
+        "Univariate and Statistical Feature Selection",
+        "Mutual Information and Nonlinear Relationships",
+        "Feature Importance and Model-Based Ranking",
+        "Feature Engineering Before Selection",
+        "Feature Selection and Data Leakage",
+        "Train, Validation and Test Sets",
+        "Decision Tree: Basic Structure",
+        "How a Decision Tree Makes Splits",
+        "Classification Trees and Gini Impurity",
+        "Entropy and Information Gain",
+        "Regression Trees",
+        "Stopping Rules and Tree Complexity",
+        "Overfitting and Underfitting in Trees",
+        "Pruning Decision Trees",
+        "Decision Tree Feature Importance",
+        "Decision Rules and Interpretability",
+        "Advantages and Limitations of Decision Trees",
+        "Comparing Feature Selection Methods",
+        "Practical Feature Selection Workflow",
+        "Practical Decision Tree Workflow",
+        "Evaluating Decision Trees",
+        "Final Review, Best Practices and Learning Outcomes"
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Ensemble Learning",
+      "file": "modules/DS4.pdf",
+      "pages": 28,
+      "description": "A comprehensive module covering ensemble foundations, bagging, bootstrap sampling, random forests, out-of-bag error, boosting, AdaBoost, gradient boosting, modern boosting libraries, voting, stacking, blending, diversity, evaluation, tuning, explainability, applications, and practical workflows.",
+      "chapters": [
+        "Introduction to Ensemble Learning",
+        "Why Combine Multiple Models?",
+        "Bias, Variance and the Ensemble Advantage",
+        "Base Learners in Ensembles",
+        "Bagging: Bootstrap Aggregating",
+        "Bootstrap Sampling in Detail",
+        "Random Forest: Foundation",
+        "Random Forest Feature Randomness",
+        "Out-of-Bag Error",
+        "Boosting: Core Idea",
+        "AdaBoost",
+        "Gradient Boosting",
+        "Learning Rate and Number of Estimators",
+        "Gradient Boosting Tree Depth and Subsampling",
+        "XGBoost, LightGBM and Modern Gradient Boosting",
+        "Voting Ensembles",
+        "Stacking and Meta-Learning",
+        "Blending and Model Averaging",
+        "Bagging vs Boosting",
+        "Ensemble Diversity",
+        "Ensemble Evaluation",
+        "Hyperparameter Tuning for Ensembles",
+        "Overfitting, Regularization and Generalization",
+        "Feature Importance and Explainability in Ensembles",
+        "Applications of Ensemble Learning",
+        "Practical Ensemble Learning Workflow",
+        "Final Summary, Best Practices and Review"
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Dimensionality Reduction",
+      "file": "modules/DS5.pdf",
+      "pages": 32,
+      "description": "A detailed academic explanation of why high-dimensional data is difficult to analyze, how dimensionality reduction works, major linear and nonlinear methods, practical workflows, evaluation, and common mistakes.",
+      "chapters": [
+        "Introduction to Dimensionality Reduction",
+        "The Curse of Dimensionality",
+        "Goals and Types of Dimensionality Reduction",
+        "Data Preparation Before Reduction",
+        "Feature Scaling and Standardization",
+        "Principal Component Analysis: Basic Idea",
+        "PCA Mathematics and Geometry",
+        "PCA Workflow",
+        "Explained Variance and Component Selection",
+        "PCA Interpretation and Loadings",
+        "Singular Value Decomposition and PCA",
+        "Linear Discriminant Analysis for Reduction",
+        "Factor Analysis",
+        "Kernel PCA and Nonlinear Reduction",
+        "t-SNE: Concept and Purpose",
+        "UMAP: Uniform Manifold Approximation and Projection",
+        "PCA vs t-SNE vs UMAP",
+        "Random Projection",
+        "Autoencoders for Dimensionality Reduction",
+        "Manifold Learning",
+        "Dimensionality Reduction for Image Data",
+        "Dimensionality Reduction for Text Data",
+        "Dimensionality Reduction for Clustering",
+        "Dimensionality Reduction for Classification and Regression",
+        "Choosing the Number of Dimensions",
+        "Reconstruction Error and Information Loss",
+        "Outliers, Noise, and Robust Reduction",
+        "Data Leakage and Dimensionality Reduction",
+        "Comparing Feature Selection and Dimensionality Reduction",
+        "Practical Workflow for Dimensionality Reduction",
+        "Evaluation, Best Practices, and Final Review"
+      ]
+    }
+  ],
+
+  /* =====================================================================
+     meta — extra detail shown on the experiment page (aim, procedure,
+     expected output and result) plus the tools/libraries each experiment
+     uses. Keyed by experiment id. Nothing here overwrites the experiment
+     data above; it only adds to it.
+     ===================================================================== */
+  "meta": {
+    "1": {
+      "aim": "To import data from and export data to CSV, JSON and Excel files using the pandas library, and to verify every file by reading it back.",
+      "description": "The experiment starts by reading an existing CSV file into pandas and inspecting its structure. It then builds a small student table in memory and writes it back out as a CSV, a JSON file and an Excel workbook. Each half ends by reading the file that was just produced, so the output is verified rather than assumed.",
+      "tools": ["Python", "Pandas", "openpyxl"],
+      "procedure": [
+        "Import pandas and openpyxl.",
+        "Read car_dataset_40x20.csv with pd.read_csv and inspect it using head(), shape and columns.",
+        "Build an in-memory DataFrame of student records.",
+        "Write the DataFrame to a CSV file and read it back to verify.",
+        "Export the DataFrame to JSON with orient='records' and read it back.",
+        "Export the DataFrame to an Excel sheet using openpyxl and read it back."
+      ],
+      "expectedOutput": [
+        "Section A — the first five rows, the shape and the column names of the car dataset are printed.",
+        "Section B — the in-memory table is written to Student_output.txt and read back.",
+        "Section C — Students.json is created and its records are printed.",
+        "Section D — Student.xlsx is created and its contents are printed."
+      ],
+      "result": "Data was successfully imported from and exported to CSV, JSON and Excel formats, and every exported file was read back to confirm its contents."
+    },
+    "2": {
+      "aim": "To retrieve data from a web API using the requests library and to store, query, update and delete records in an SQLite database.",
+      "description": "Two halves that cover both ends of a small data pipeline. Part A calls the pandas GitHub issues endpoint and turns the JSON response into a table. Part B creates an SQLite table, inserts rows, reads them through pandas, then updates and deletes records and commits so the file on disk actually changes.",
+      "tools": ["Python", "Requests", "Pandas", "SQLite"],
+      "procedure": [
+        "Send a GET request to the pandas GitHub issues REST endpoint using requests.",
+        "Convert the JSON response into a DataFrame and display the id, title and state columns.",
+        "Connect to an SQLite database and create a Students table.",
+        "Insert records and commit the transaction.",
+        "Query the table with pandas.read_sql_query to verify the rows.",
+        "Update and delete rows, commit, and close the connection."
+      ],
+      "expectedOutput": [
+        "Section A — the first five issues (id, title, state) from the GitHub API are printed.",
+        "Section B — the Students table is printed after inserts; the update and delete statements then change the stored rows."
+      ],
+      "result": "Live data was fetched from a web API into a DataFrame, and records were persisted, queried, updated and deleted in an SQLite database."
+    },
+    "3": {
+      "aim": "To clean tabular data by handling missing values, encoding categorical text, detecting outliers and applying regular expressions.",
+      "description": "Four independent cleaning tasks on pandas. Missing values are detected with isna and then either dropped or filled. A text column is mapped to numbers with .map. Random data is scanned for values beyond +/-3 sigma. Finally a raw string is split on whitespace using a regular expression.",
+      "tools": ["Python", "NumPy", "Pandas", "re"],
+      "procedure": [
+        "Build a small DataFrame that contains NaN values.",
+        "Detect the missing values with isna, then drop them and fill them.",
+        "Encode a text column to numbers using .map and rename the columns.",
+        "Generate random data and flag values outside the +/-3 threshold as outliers.",
+        "Split a raw string on whitespace using re.split with a regular expression."
+      ],
+      "expectedOutput": [
+        "Section A — a True/False mask of the missing values, followed by the dropped and filled frames.",
+        "Section B — the gender column encoded to 0/1 and the renamed frame.",
+        "Section C — the count of outliers in each column.",
+        "Section D — the string split into a list of words."
+      ],
+      "result": "The dataset was cleaned by dropping and filling missing values, encoding text columns, flagging outliers and splitting strings with regular expressions."
+    },
+    "4": {
+      "aim": "To build hierarchical (MultiIndex) data, reshape DataFrames with stack and unstack, and combine multiple DataFrames with merge and combine_first.",
+      "description": "Three ways of reshaping data that is already in pandas. A MultiIndex is built from two label arrays and used to select both whole groups and single cells. A two-level table is pivoted out with unstack and folded back with stack. Two frames with different keys are joined with an outer merge and then filled column by column with combine_first.",
+      "tools": ["Python", "Pandas"],
+      "procedure": [
+        "Build a MultiIndex Series from Department and Branch label arrays.",
+        "Select whole groups and single cells from the MultiIndex Series.",
+        "Reshape a two-level DataFrame with unstack, then fold it back with stack.",
+        "Join two DataFrames that have different keys using an outer merge.",
+        "Fill the gaps in the joined frame with combine_first."
+      ],
+      "expectedOutput": [
+        "Section A — the MultiIndex Series and the selections for Engineering, CSE and Science.",
+        "Section B — the original table, the unstacked table and the stacked result.",
+        "Section C — the two input frames, the outer merge and the combine_first result."
+      ],
+      "result": "Hierarchical indexes were created and queried, DataFrames were reshaped with stack and unstack, and two frames with different keys were combined successfully."
+    },
+    "5": {
+      "aim": "To visualise data using Matplotlib and Seaborn by drawing line, scatter, histogram, bar, stacked bar, density and box plots.",
+      "description": "The longest experiment and the one that produced the most output. It loads the Iris dataset from a public URL and prints its shape, dtypes and describe block, then draws five different views of it. The remaining parts build grouped and stacked bar charts, a histogram paired with a density curve, a scatter plot with its correlation coefficient, and a box plot comparing three departments.",
+      "tools": ["Python", "Pandas", "Matplotlib", "Seaborn"],
+      "procedure": [
+        "Load the Iris dataset from a public URL and inspect it.",
+        "Draw line, scatter, histogram and box plots with Matplotlib and Seaborn.",
+        "Build a two-axis figure with annotations and save it to PNG.",
+        "Create grouped and stacked bar charts from a DataFrame.",
+        "Plot a histogram and a density curve, then a scatter plot with its correlation.",
+        "Compare departments with a box plot."
+      ],
+      "expectedOutput": [
+        "Section A — the Iris head, info and describe output, followed by five plots.",
+        "Section B — a saved monthly_sales_expenses.png with two annotated axes.",
+        "Section C/D — a grouped bar chart and a stacked bar chart of student marks.",
+        "Section E — a histogram and a density plot of marks.",
+        "Section F — a scatter plot with the correlation coefficient printed.",
+        "Section G — a box plot of marks by department."
+      ],
+      "result": "The data was visualised successfully with Matplotlib and Seaborn using line, scatter, histogram, bar, stacked bar, density and box plots."
+    },
+    "6": {
+      "aim": "To perform time series analysis in Pandas using datetime objects, date ranges, timezones, periods, period conversion, and resampling, downsampling and upsampling.",
+      "description": "Creates and manipulates time series data indexed by timestamps, generates date ranges, localizes and converts timezones, performs period arithmetic and frequency conversion, converts timestamp-indexed Series and DataFrames to periods, and resamples time series.",
+      "tools": [
+        "Python",
+        "Pandas"
+      ],
+      "procedure": [
+        "Create a time series from datetime objects.",
+        "Generate a DatetimeIndex with date_range.",
+        "Localize and convert timezones.",
+        "Perform period arithmetic.",
+        "Convert period frequencies.",
+        "Convert Series and DataFrame to periods.",
+        "Resample, downsample and upsample."
+      ],
+      "expectedOutput": [
+        "Time Series printed with timestamp index.",
+        "DatetimeIndex generated.",
+        "Timezone converted timestamps.",
+        "Period arithmetic output.",
+        "Converted periods.",
+        "Resampling output."
+      ],
+      "result": "Time series were created and manipulated successfully with Pandas."
+    },
+    "7": {
+      "aim": "To aggregate tabular data using groupby with single and multiple keys and compute summary statistics.",
+      "description": "Creates a DataFrame and groups data by department and by department and year, then computes mean marks for each group.",
+      "tools": [
+        "Python",
+        "Pandas"
+      ],
+      "procedure": [
+        "Create a tabular DataFrame.",
+        "Group by a single key.",
+        "Group by multiple keys.",
+        "Compute average marks."
+      ],
+      "expectedOutput": [
+        "Grouped DataFrames printed.",
+        "Average marks by department and year."
+      ],
+      "result": "Data aggregation using groupby was demonstrated successfully."
+    },
+    "8": {
+      "aim": "To scrape product reviews with Beautiful Soup and analyze them with EDA, WordClouds, text statistics and VADER sentiment analysis.",
+      "description": "Extracts reviews from an authorized HTML source, performs exploratory text analysis, generates WordClouds, analyzes stopword, numeric and length distributions, calculates sentiment with NLTK and VADER, and plots sentiment intensity.",
+      "tools": [
+        "Python",
+        "Pandas",
+        "Beautiful Soup",
+        "NLTK",
+        "VADER",
+        "Matplotlib",
+        "Seaborn",
+        "WordCloud"
+      ],
+      "procedure": [
+        "Scrape reviews to CSV.",
+        "Generate WordClouds.",
+        "Calculate text statistics and distributions.",
+        "Classify sentiment.",
+        "Plot sentiment intensity."
+      ],
+      "expectedOutput": [
+        "product_reviews.csv saved.",
+        "WordCloud images saved.",
+        "Sentiment results saved.",
+        "Scatter plot saved."
+      ],
+      "result": "Product reviews were scraped, analyzed and visualized successfully."
+    }
+  },
+
+  /* =====================================================================
+     tools — the Data Science tools and Python libraries used across the
+     experiments, grouped into categories for the Tools page.
+     ===================================================================== */
+  "tools": [
+    {
+      "category": "Data Analysis",
+      "items": [
+        { "name": "NumPy", "icon": "🔢", "color": "#4D77CF",
+          "explanation": "NumPy is used for numerical computing, arrays, matrices and mathematical operations on large datasets.",
+          "mainUse": "Fast array maths and vectorised operations.",
+          "example": "Generate random data and compute means and standard deviations for outlier detection.",
+          "url": "https://numpy.org/doc/" },
+        { "name": "Pandas", "icon": "🐼", "color": "#150458",
+          "explanation": "Pandas is used for data manipulation, cleaning, analysis and working with CSV, Excel, JSON and database tables.",
+          "mainUse": "Loading, cleaning, reshaping and analysing tabular data.",
+          "example": "Read a CSV, fill missing values and export the cleaned frame to Excel.",
+          "url": "https://pandas.pydata.org/docs/" }
+      ]
+    },
+    {
+      "category": "Visualization",
+      "items": [
+        { "name": "Matplotlib", "icon": "📊", "color": "#11557C",
+          "explanation": "Matplotlib is used to create graphs, charts and visualizations such as line charts, bar charts, histograms and scatter plots.",
+          "mainUse": "Building fully customisable plots and figures.",
+          "example": "Plot study hours against marks and annotate the highest value.",
+          "url": "https://matplotlib.org/" },
+        { "name": "Seaborn", "icon": "🎨", "color": "#4C72B0",
+          "explanation": "Seaborn is a Python visualization library built on Matplotlib for statistical graphs and attractive data visualizations.",
+          "mainUse": "Statistical plots such as box plots, histograms with KDE and heatmaps.",
+          "example": "Draw a box plot comparing marks across departments.",
+          "url": "https://seaborn.pydata.org/" },
+        { "name": "Plotly", "icon": "📈", "color": "#3F4F75",
+          "explanation": "Plotly is used to create interactive charts, graphs and dashboards that can be explored in the browser.",
+          "mainUse": "Interactive visualisations and dashboards.",
+          "example": "Build a hoverable scatter plot or a dashboard of linked charts.",
+          "url": "https://plotly.com/python/" }
+      ]
+    },
+    {
+      "category": "Machine Learning",
+      "items": [
+        { "name": "Scikit-learn", "icon": "🤖", "color": "#F7931E",
+          "explanation": "Scikit-learn is used for machine learning algorithms such as classification, regression, clustering, preprocessing, model evaluation and train-test splitting.",
+          "mainUse": "Training, evaluating and tuning machine learning models.",
+          "example": "Split data into train and test sets and fit a classifier.",
+          "url": "https://scikit-learn.org/" }
+      ]
+    },
+    {
+      "category": "Deep Learning",
+      "items": [
+        { "name": "TensorFlow", "icon": "🧠", "color": "#FF6F00",
+          "explanation": "TensorFlow is a deep learning framework used to build and train neural networks and large machine learning models.",
+          "mainUse": "Deep learning and neural network training.",
+          "example": "Train a neural network to classify images.",
+          "url": "https://www.tensorflow.org/" },
+        { "name": "PyTorch", "icon": "🔥", "color": "#EE4C2C",
+          "explanation": "PyTorch is a deep learning and AI framework popular for research and production neural networks.",
+          "mainUse": "Deep learning, AI research and GPU-accelerated models.",
+          "example": "Define a neural network, then train it on a dataset with autograd.",
+          "url": "https://pytorch.org/" }
+      ]
+    },
+    {
+      "category": "Statistics",
+      "items": [
+        { "name": "SciPy", "icon": "🔬", "color": "#8CAAE6",
+          "explanation": "SciPy provides scientific and mathematical functions for optimization, statistics, integration, interpolation and signal processing.",
+          "mainUse": "Advanced maths, statistics and signal processing.",
+          "example": "Run a statistical test or solve an optimisation problem.",
+          "url": "https://scipy.org/" },
+        { "name": "Statsmodels", "icon": "📉", "color": "#2E5E8C",
+          "explanation": "Statsmodels is used for statistical modelling, hypothesis testing and econometric analysis, with detailed result summaries.",
+          "mainUse": "Regression, time series and statistical tests.",
+          "example": "Fit an ordinary least squares regression and read its summary table.",
+          "url": "https://www.statsmodels.org/" }
+      ]
+    },
+    {
+      "category": "NLP",
+      "items": [
+        { "name": "NLTK", "icon": "💬", "color": "#2E7D32",
+          "explanation": "NLTK is a Natural Language Processing toolkit for working with human language data such as tokenisation, tagging and classification.",
+          "mainUse": "Text processing and natural language analysis.",
+          "example": "Tokenise a sentence, remove stop words and tag parts of speech.",
+          "url": "https://www.nltk.org/" }
+      ]
+    },
+    {
+      "category": "Web Scraping",
+      "items": [
+        { "name": "Beautiful Soup", "icon": "🍲", "color": "#6D4C41",
+          "explanation": "Beautiful Soup is used for web scraping: it parses HTML and XML documents and makes it easy to pull out the data you need.",
+          "mainUse": "Parsing HTML and extracting data from web pages.",
+          "example": "Fetch a page and collect every link or table into a list.",
+          "url": "https://www.crummy.com/software/BeautifulSoup/" },
+        { "name": "Requests", "icon": "🌐", "color": "#2AA198",
+          "explanation": "Requests is used to send HTTP requests and work with web APIs, downloading data directly into your program.",
+          "mainUse": "Calling REST APIs and downloading web data.",
+          "example": "GET the GitHub issues API and turn the JSON response into a table.",
+          "url": "https://requests.readthedocs.io/" }
+      ]
+    },
+    {
+      "category": "Databases",
+      "items": [
+        { "name": "SQL", "icon": "🗄️", "color": "#00758F",
+          "explanation": "SQL is used to store, retrieve, filter and analyse structured data from relational databases.",
+          "mainUse": "Querying and managing relational data.",
+          "example": "SELECT, filter and aggregate records from a table.",
+          "url": "https://www.w3schools.com/sql/" },
+        { "name": "SQLite", "icon": "🪶", "color": "#003B57",
+          "explanation": "SQLite is a lightweight, file-based database system used for storing and querying structured data without a server.",
+          "mainUse": "A file-based database with no server to install.",
+          "example": "Create a Students table, insert rows and query them with pandas.",
+          "url": "https://www.sqlite.org/" }
+      ]
+    },
+    {
+      "category": "Development Tools",
+      "items": [
+        { "name": "Python", "icon": "🐍", "color": "#3572A5",
+          "explanation": "Python is the primary programming language used for data science because it is simple, powerful and has a large ecosystem of data science libraries.",
+          "mainUse": "Writing data science programs, scripts and notebooks.",
+          "example": "Load a dataset, clean it and fit a model in only a few lines of code.",
+          "url": "https://www.python.org/" },
+        { "name": "Jupyter Notebook", "icon": "📓", "color": "#F37626",
+          "explanation": "Jupyter Notebook provides an interactive environment where Python code, output, graphs and explanations can be written together.",
+          "mainUse": "Interactive, story-style coding and documentation.",
+          "example": "Write code cells, run them one by one and keep the output beside the code.",
+          "url": "https://jupyter.org/" },
+        { "name": "Google Colab", "icon": "☁️", "color": "#F9AB00",
+          "explanation": "Google Colab is a cloud-based Jupyter Notebook environment that allows users to run Python and data science programs without installing everything locally.",
+          "mainUse": "Running notebooks in the browser with free compute.",
+          "example": "Open a shared notebook and run a data analysis with no local setup.",
+          "url": "https://colab.research.google.com/" }
+      ]
+    }
+  ]
 };
-
-var labMeta = {
-  subjectCode: "22DS102006",   // Digital Laboratory
-  academicYear: "2025 - 2026",
-  department: "Department of Computer Science & Engineering",
-  copyrightYear: "2026",
-  footerNote: "Laboratory records are for academic use."
-};
-
-/* -------------------------------------------------------------------------
-   2. STUDENT DETAILS  (shown on the ID card, right side of page 1)
-   photo accepts a file path OR leave it empty "" to keep the placeholder.
-   ------------------------------------------------------------------------- */
-var student = {
-  "photo": "",
-  "name": "Jayasimha",
-  "idNumber": "",
-  "section": "",
-  "faculty": "S. Bosu Babu",
-  "profession": "Assistant Professor",
-  "email": "",
-  "phone": ""
-};
-
-/* -------------------------------------------------------------------------
-   2b. SOCIAL / PROFILE LINKS
-   -------------------------------------------------------------------------
-   Shown as the three small circular icons on the Student Card (and in the
-   site footer). Leave a URL as "" to keep that icon inactive; fill it in
-   from the Edit Student Card dialog to make it a live link.
-
-   githubUrl / linkedinUrl / instagramUrl expect the full profile address,
-   for example "https://www.linkedin.com/in/your-handle/"
-   ------------------------------------------------------------------------- */
-var social = {
-  githubUrl: "https://github.com/jaisimha16",
-  githubLabel: "jaisimha16",
-  linkedinUrl: "",
-  linkedinLabel: "",
-  instagramUrl: "",
-  instagramLabel: "",
-  email: ""                         // optional, e.g. "you@example.com"
-};
-
-/* -------------------------------------------------------------------------
-   3. EXPERIMENTS
-   -------------------------------------------------------------------------
-   Each experiment supports:
-     id             unique number shown as "Experiment <id>"
-     name           title used by search and across every page
-     tagline        one-line description shown on the preview card
-     previewVideo   10 second hover preview, played on mouse-over
-     youtubeVideo   YouTube ID (e.g. "dQw4w9WgXcQ") or a full URL
-     youtubeLink    full watch URL, shown as a clickable link
-     githubLink     repository URL, shown as a clickable link
-     summary        the "Summary of Experiment" paragraph
-     sections       A / B / C ... any number of parts, any letters
-
-     Optional fields (leave them out when not needed):
-     objective      what the experiment sets out to show, printed on Overview
-     output         the result the experiment produces, printed on Overview
-     module         module number for an experiment that is not in the syllabus
-     tools          array of library names, matched on the Tools page
-     sourcePath     folder / file this experiment was written in, e.g. Exp5
-     sourceFiles    array of file names inside that folder
-
-   Each section supports:
-     id          short url-safe key used in the address bar
-     letter      the label shown in the UI ("A", "B", "B(i)" ...)
-     title       short descriptive title
-     video       path to that part's screen-recording
-     code        the source code, shown with line numbers and highlighting
-     outputImage optional image of the plotted output, shown under the video
-   ------------------------------------------------------------------------- */
-
-var experiments = [
-  {
-    "id": 1,
-    "name": "Import and Export in CSV, JSON and Excel Formats",
-    "tagline": "Creating a DataFrame and persisting it to CSV, JSON and Excel with pandas.",
-    "previewVideo": "assets/videos/exp1-preview.mp4",
-    "youtubeVideo": "",
-    "youtubeLink": "",
-    "githubLink": "",
-    "summary": "This experiment demonstrates how tabular data is created in Python and persisted back out again using pandas. A Student DataFrame is built from a Python dictionary and inspected with `print()`, `head()` and `shape` to confirm its structure and row count. The same DataFrame is then written three different ways. It is exported to a CSV file with `to_csv()` and read back with `read_csv()` to confirm the round trip preserved the data. Next it is written to a JSON file using `to_json()` with record orientation and pretty indentation, and verified with `read_json()`. Finally it is saved as an Excel workbook with `to_excel()` using a named sheet, and reloaded with `read_excel()`. The practical outcome is an understanding of which pandas function to use for each of the three most common flat-file formats, and how the `orient`, `index` and `sheet_name` arguments change the stored result.",
-    "sections": [
-      {
-        "id": "a",
-        "letter": "A",
-        "title": "Creating a DataFrame and writing it to CSV",
-        "youtubeVideo": "",
-        "video": "assets/videos/exp1-a.mp4",
-        "code": "import pandas as pd\n\nstudents={\n    \"Name\":[\"aarav\",\"Jai simha\",\"harsha\"],\n    \"Roll_no\":[120,110,74],\n    \"Dept\":[\"DS\",\"AIML\",\"CSE\"]\n}\ndf=pd.DataFrame(students)\nprint(df)\nprint(\"\\n\")\nprint(df.head(2))\nprint(\"\\n\")\nprint(df.shape)\n\ndf.to_csv(\"StudentOutputs.csv\",index=False)\nprint(\"CSV file created\")\n\ndf2 = pd.read_csv(\"StudentOutputs.csv\")\nprint(df2)",
-        "notes": "WHAT THIS DOES\nBuilds a DataFrame from a Python dict of three\nstudents, inspects it, saves it as CSV, then reads\nthe CSV back to prove the round trip works.\n\nKEY POINTS\n- pd.DataFrame(dict) turns column lists into a table\n- print(df) shows every row; head(2) shows the first 2\n- df.shape returns (rows, columns) -> (3, 3)\n- to_csv(..., index=False) leaves out the row numbers\n- read_csv parses the text file back into a DataFrame\n\nWATCH OUT\n- index=False matters: without it each read/write\n  cycle grows an unnamed first column\n- df2 is a NEW DataFrame, not the same object as df",
-        "outputImage": ""
-      },
-      {
-        "id": "b",
-        "letter": "B",
-        "title": "Exporting and reading a JSON file",
-        "youtubeVideo": "",
-        "video": "assets/videos/exp1-b.mp4",
-        "code": "df2.to_json(\n    \"Student.json\",\n    orient=\"records\",\n    indent=4\n)\nprint(\"JSON file created\")\n\ndf3=pd.read_json(\"Student.json\")\nprint(df3)",
-        "notes": "WHAT THIS DOES\nWrites the DataFrame from part A to JSON, reads it\nback, and shows the two orientations you will meet.\n\nKEY POINTS\n- orient='records' -> one JSON object per row\n- orient='columns' would nest the data by column\n- indent=4 makes the saved file readable to humans\n- read_json recovers the column names on the way back\n- this part reuses df2, so part A must run first\n\nWATCH OUT\n- JSON keeps the index unless you use orient='table'\n- to_json writes no type tags, so a column of ids can\n  come back as text rather than numbers\n- Sections run in order: A creates df2, B needs it",
-        "outputImage": ""
-      },
-      {
-        "id": "c",
-        "letter": "C",
-        "title": "Exporting and reading an Excel workbook",
-        "youtubeVideo": "",
-        "video": "assets/videos/exp1-c.mp4",
-        "code": "df3.to_excel(\n    \"Student.xlsx\",\n    sheet_name=\"Student Details\",\n    index=False\n)\nprint(\"Excel file created\")\n\ndf4 = pd.read_excel(\n    \"Student.xlsx\",\n    sheet_name=\"Student Details\"\n)\nprint(df4)",
-        "notes": "WHAT THIS DOES\nSaves the DataFrame from part B as a real .xlsx\nworkbook and reads it back from a named sheet.\n\nKEY POINTS\n- sheet_name='Student Details' names the worksheet tab\n- read_excel needs the same sheet_name to find it\n- index=False keeps row numbers out of the sheet\n- an xlsx file is a zip archive of XML, not plain text\n\nWATCH OUT\n- xlsx needs a real engine behind it. This lab\n  supplies one in the browser - see the README for the\n  exact limits\n- Sections run in order: B creates df3, C needs it",
-        "outputImage": ""
-      }
-    ]
-  },
-  {
-    "id": 2,
-    "name": "Web Data, APIs and SQL Integration",
-    "tagline": "Pulling live data from a REST API and working with a SQLite database.",
-    "previewVideo": "assets/videos/exp2-preview.mp4",
-    "youtubeVideo": "",
-    "youtubeLink": "",
-    "githubLink": "",
-    "summary": "This experiment covers the two common ways real data reaches a Data Science workflow. Part A uses the `requests` library to call the public GitHub REST API for the pandas repository, prints the HTTP status code to confirm the request succeeded, and parses the returned JSON payload into a pandas DataFrame so the response can be inspected like any other table. Part B moves to local storage: a SQLite database file is created with `sqlite3.connect()`, a table is defined and populated, rows are inserted, queried with `SELECT` and updated, and the results are finally loaded back into a pandas DataFrame for analysis. Together the two parts show the full path from a remote HTTP response and from a relational database into the pandas DataFrame that the rest of the course works with.",
-    "sections": [
-      {
-        "id": "a",
-        "letter": "A",
-        "title": "Fetching live data from a REST API using Requests",
-        "youtubeVideo": "",
-        "video": "assets/videos/exp2-a.mp4",
-        "code": "import requests\nimport pandas as pd\n\nurl = \"https://api.github.com/repos/pandas-dev/pandas/issues\"\nresponse=requests.get(url)\nprint(response.status_code)\nprint(response.text)\n\ndata = response.json()\nprint(type(data))\n\ndf = pd.DataFrame(data)\ndf.head()\n\nprint(df[[\"id\",\"url\",\"repository_url\"]].head())\nprint(df.head(5))",
-        "notes": "WHAT THIS DOES\nCalls the public GitHub issues API, checks the HTTP\nstatus, then turns the returned JSON into a DataFrame.\n\nKEY POINTS\n- status_code 200 means the request succeeded\n- response.text is the raw body; .json() parses it\n- this endpoint returns a LIST of issue objects\n- pd.DataFrame(list) treats each item as one row\n- df[['id','url']] selects columns by name\n\nWATCH OUT\n- this part needs internet access; offline it fails\n- the API returns only the first page (30 items), so\n  the table is not the whole dataset\n- always check status_code before trusting .json()",
-        "outputImage": ""
-      },
-      {
-        "id": "b",
-        "letter": "B",
-        "title": "Creating and querying a SQLite database from Python",
-        "youtubeVideo": "",
-        "video": "assets/videos/exp2-b.mp4",
-        "code": "import sqlite3\nimport pandas as pd\n\nconn=sqlite3.connect(\"Engineer.db\")\nprint(\"Database connected\")\n\ncurr=conn.cursor()\nprint(\"Cursor created\")\n\ncurr.execute(\"\"\"\nCREATE TABLE IF NOT EXISTS Engineers(\nid INTEGER PRIMARY KEY,\nname TEXT,\ndept TEXT,\nmarks MARKS\n)\n\"\"\")\nprint(\"Table created\")\n\ncurr.execute(\"\"\"\nINSERT INTO Engineers(id,name,dept,marks)\nVALUES(120,'aarav','CSE-DS',58)\n\"\"\")\nconn.commit()\nprint(\"Engineer inserted\")\n\ncurr.execute(\"\"\"\nINSERT INTO Engineers(id, name, dept, marks)\nVALUES(0, 'Bhuvan', 'AIML', 89)\n\"\"\")\n\nconn.commit()\n\nprint(\"Engineer inserted\")\n\ncurr.execute(\"\"\"\nINSERT INTO Engineers(id,name,dept,marks)\nVALUES(1,'surya','CSE',67)\n\"\"\")\nconn.commit()\nprint(\"Engineer inserted\")\n\ncurr.execute(\"SELECT * FROM  Engineers\")\nrows=curr.fetchall()\nprint(rows)\n\ndf=pd.DataFrame(rows,columns=[\"id\", \"name\", \"dept\", \"marks\"])\nprint(df)\n\ncurr.execute(\"\"\"\nUPDATE Engineers\nSET name='Surya'\nwhere id=2\n\"\"\")\nconn.commit()\nprint(\"Updated successfully\")\n\ndf=pd.DataFrame(rows,columns=[\"id\", \"name\", \"dept\", \"marks\"])\nprint(df)\n\ncurr.execute(\"\"\"\nDELETE FROM Engineers\nwhere id=1\n\"\"\")\nconn.commit()\nprint(\"Deleted succsessfully\")\n\ncurr.execute(\"SELECT * FROM Engineers\")\nrows=curr.fetchall()\nprint(rows)\n\ndf=pd.DataFrame(rows,columns=[\"id\", \"name\", \"dept\", \"marks\"])\nprint(df)",
-        "notes": "WHAT THIS DOES\nCreates an SQLite database file, inserts three\nengineer rows, reads them back, then updates\nand deletes.\n\nKEY POINTS\n- sqlite3.connect('Engineer.db') creates the file\n- CREATE TABLE IF NOT EXISTS is safe to re-run\n- conn.commit() is required or the changes vanish\n- curr.fetchall() returns a list of tuples\n- pd.DataFrame(rows, columns=[...]) adds headings\n\nWATCH OUT\n- the UPDATE targets id=2, which was never inserted,\n  so it prints success but changes nothing\n- the DataFrame printed after UPDATE reuses the old\n  rows list, so it cannot show the update\n- never build SQL by string-formatting user input;\n  use parameter placeholders to avoid SQL injection",
-        "outputImage": ""
-      }
-    ]
-  },
-  {
-    "id": 3,
-    "name": "Data Cleaning, Transformation and Regular Expressions",
-    "tagline": "Handling missing values, encoding categories, detecting outliers and extracting text with regex.",
-    "previewVideo": "assets/videos/exp3-preview.mp4",
-    "youtubeVideo": "",
-    "youtubeLink": "",
-    "githubLink": "",
-    "summary": "This experiment is about cleaning messy real-world data before analysis. Part A handles missing values: a DataFrame containing `NaN` is inspected with `isna()`, `notna()` and `sum()` to count what is missing, then the gaps are filled using `fillna()` and removed using `dropna()`, comparing the effect of each approach. Part B covers categorical encoding, converting string columns such as gender or department into numeric form with `map()` and `replace()` so they can be used by machine-learning models. Part C detects outliers in a small marks dataset using the interquartile range, computing `Q1` and `Q3` and filtering rows that fall outside the `1.5 x IQR` fences. Part D uses regular expressions, applying `re.findall()` to pull phone numbers and email addresses out of free text and `re.sub()` to clean and replace patterns. Each part ends with a short quick-reference table of the functions used.",
-    "sections": [
-      {
-        "id": "a",
-        "letter": "A",
-        "title": "Finding and handling missing values",
-        "youtubeVideo": "",
-        "video": "assets/videos/exp3-a.mp4",
-        "code": "import numpy as np\nimport pandas as pd\n\ndata={\n    'A':[1, 2, np.nan],\n    'B':[4, np.nan, np.nan]\n}\ndf=pd.DataFrame(data)\nprint(df)\n\nprint(df.isna())\n\ndata_clean=df.dropna()\nprint(data_clean)\n\ndata_filled = df.fillna(0)\nprint(data_filled)\n\nimport numpy as np\nimport pandas as pd\ndata={\n    \"A\":[1,5,np.nan,7,8],\n    \"B\":[9,np.nan,np.nan,4,3]\n}\ndf=pd.DataFrame(data)\nprint(df)\nprint(\"Finding missing values:\")\nprint(df.isna())\nprint(\"Remove missing rows:\")\nprint(df.dropna())\nprint(\"Replace missing values with 0:\")\nprint(df.fillna(0))",
-        "notes": "WHAT THIS DOES\nCreates a table with holes in it, then finds and\nhandles those holes in three different ways.\n\nKEY POINTS\n- np.nan means 'not a number'; pandas shows it NaN\n- df.isna() returns True wherever a value is missing\n- dropna() removes any row containing a missing value\n- fillna(0) puts a value in the hole instead\n- a column becomes float dtype once NaN appears\n\nWATCH OUT\n- dropna() is harsh: one missing value deletes the\n  whole row\n- fillna(0) invents data. Prefer the mean or median,\n  or leave it missing, unless 0 is truly meaningful",
-        "outputImage": ""
-      },
-      {
-        "id": "b",
-        "letter": "B",
-        "title": "Data transformation and categorical encoding",
-        "youtubeVideo": "",
-        "video": "assets/videos/exp3-b.mp4",
-        "code": "import pandas as pd\n\ndata={\n    \"Gender\":[\"male\",\"female\",\"female\",\"male\",\"female\",\"male\"]\n}\ndf=pd.DataFrame(data)\nprint(df)\n\ndf[\"Gender\"]=df[\"Gender\"].map({\n    \"male\":1,\n    \"female\":0\n})\nprint(df) # map() or replace\n\ndf[\"Gender\"]=df[\"Gender\"].replace({\n    \"male\":1,\n    \"female\":0\n})\nprint(df)\n\nimport pandas as pd\ndata={\n    \"Gender\":[\"female\",\"male\",\"male\",\"female\",\"male\"]\n}\ndf=pd.DataFrame(data)\nprint(df)\nprint(\"Replace with values:\")\ndf[\"Gender\"]=df[\"Gender\"].map({\n    \"male\":1,\n    \"female\":0\n})\nprint(df)",
-        "notes": "WHAT THIS DOES\nTurns a text column into numbers so a model can use\nit, showing map() and replace() side by side.\n\nKEY POINTS\n- map() takes a dict and converts matching values\n- replace() does the same job with different syntax\n- values absent from the dict become NaN with map()\n- the result is int64, which models can consume\n- the order you map values in is the order they mean\n\nWATCH OUT\n- map() and replace() are NOT equivalent - map()\n  silently returns NaN for anything not in the dict\n- this part applies the mapping twice, so the second\n  block re-creates the DataFrame before remapping\n- a 0/1 encoding is a label, not a ranking",
-        "outputImage": ""
-      },
-      {
-        "id": "c",
-        "letter": "C",
-        "title": "Outlier detection using the IQR method",
-        "youtubeVideo": "",
-        "video": "assets/videos/exp3-c.mp4",
-        "code": "import numpy as np\nimport pandas as pd\n\ndata={\n    \"Marks\":[10,32,43,64,23]\n}\ndf=pd.DataFrame(data)\nprint(df)\n\nQ1=df[\"Marks\"].quantile(0.25)\nQ3=df[\"Marks\"].quantile(0.75)\nIDR=Q3-Q1\nprint(IDR)\n\nlower=Q1-1.5*IDR\nupper=Q3+1.5*IDR\nprint(lower)\nprint(upper)\n\noutliers = df[(df[\"Marks\"]>lower) | (df[\"Marks\"]<upper)]\nprint(outliers)\n\nimport pandas as pd\ndata={\n    \"Marks\":[45, 54, 74, 82, 89, 200]\n}\ndf=pd.DataFrame(data)\nprint(df)\nQ1=df[\"Marks\"].quantile(0.25)\nQ3=df[\"Marks\"].quantile(0.75)\nprint(Q1)\nprint(Q3)\nIDR=Q3-Q1\nprint(\"IDR: \",IDR)\nlower=Q1-1.5*IDR\nupper=Q3+1.5*IDR\nprint(\"Lower: \",lower)\nprint(\"Upper: \",upper)\noutliers = df[\n    (df[\"Marks\"] < lower) |\n    (df[\"Marks\"] > upper)\n]\nprint(\"Outliers:\")\nprint(outliers)",
-        "notes": "WHAT THIS DOES\nFinds outliers with the interquartile range rule:\nanything outside Q1 - 1.5*IQR to Q3 + 1.5*IQR.\n\nKEY POINTS\n- Q1 and Q3 are the 25th and 75th percentiles\n- IQR = Q3 - Q1, the spread of the middle half\n- the fences sit 1.5 * IQR beyond each quartile\n- a 200 among values ending at 89 is caught as an\n  outlier\n- combine masks with (& ...) or (| ...) to filter\n\nWATCH OUT\n- the first block of this part has the comparison\n  reversed: it keeps values >lower OR <upper, which\n  matches nearly every row. The second block uses the\n  correct  <lower OR >upper  form.\n- the variable is named IDR; the usual name is IQR",
-        "outputImage": ""
-      },
-      {
-        "id": "d",
-        "letter": "D",
-        "title": "Extracting text patterns with regular expressions",
-        "youtubeVideo": "",
-        "video": "assets/videos/exp3-d.mp4",
-        "code": "import re\n\ntext=\"My phone number is XXXXXXXXXX\"\nprint(text)\n\nphone_number=re.findall(r\"\\d{10}\",text)\nprint(phone_number)\n\ntext=\"My email is student@example.com\"\nprint(text)\n\nemail=re.findall(r\"[\\w.-]+@[\\w.-]+\\.\\w+\",text)\nprint(email)\n\ntext= \"Emails are student@example.com and student@example.edu\"\nprint(text)\n\nemails=re.findall(r\"[\\w.-]+@[\\w.-]+\\.\\w+\",text)\nprint(emails)\n\ntext=\"My phone number is XXXXXXXXXX\"\nSearch=re.search(r\"\\d{10}\",text)\nprint(Search)\nprint()\nprint(Search.group())\n\ntext=\"My phone number is XXXXXXXXXX\"\nStarting_number=re.match(r\"\\d{10}\",text)\nprint(Starting_number)\n\ntext=\"apple banana mango watermelon\"\nresult=re.split(r\" \",text)\nprint(result)\n\ntext = \"My phone number is XXXXXXXXXX\"\nresult = re.sub(r\"\\d{10}\", \"XXXXXXXXXX\", text)\nprint(result)\n\nimport re\ntext=\"->My number is XXXXXXXXXX\"\nprint(text)\nphone=re.findall(r\"\\d{10}\",text)\nprint(phone)\ntext=\"->My email is student@example.com\"\nprint(text)\nemail=re.findall(r\"[\\w.-]+@[\\w.-]+\\.\\w+\",text)\nprint(email)\ntext=\"->My emails are student@example.com and student@example.edu\"\nprint(text)\nemails=re.findall(r\"[\\w.-]+@[\\w.-]+\\.\\w+\",text)\nprint(emails)\ntext=\"->My roll number is 120\"\nprint(text)\nSearch=re.search(r\"\\d{3}\",text)\nprint(Search)\nprint(Search.group())\ntext=\"->apple banana mango\"\nprint(text)\nresult=re.split(\" \",text)\nprint(result)\ntext = \"->My phone number is XXXXXXXXXX\"\nprint(text)\nresult = re.sub(r\"\\d{10}\", \"XXXXXXXXXX\", text)\nprint(result)",
-        "notes": "WHAT THIS DOES\nPulls structured values out of raw text: phone\nnumbers, email addresses and roll numbers.\n\nKEY POINTS\n- findall() returns every match as a list\n- search() returns the FIRST match as an object\n- match() is anchored to the start of the string\n- split() breaks text apart on a pattern\n- sub() replaces matches, like global find/replace\n- r'...' raw strings keep backslashes literal\n\nWATCH OUT\n- re.match on 'My phone number is XXXXXXXXXX' prints\n  None, and correctly so: the digits are not at\n  position 0\n- \\d{10} means exactly ten digits; \\d+ means one or\n  more\n- an unescaped dot (.) matches ANY character",
-        "outputImage": ""
-      }
-    ]
-  },
-  {
-    "id": 4,
-    "name": "MultiIndex, Reshaping and Combining DataFrames",
-    "tagline": "Hierarchical indexes, stack/unstack reshaping and merging or combining datasets.",
-    "previewVideo": "assets/videos/exp4-preview.mp4",
-    "youtubeVideo": "",
-    "youtubeLink": "",
-    "githubLink": "",
-    "summary": "This experiment covers the pandas operations used when a dataset is more complex than a flat table. Part A builds a hierarchical index with `set_index()` using two key columns, selects values with `xs()`, and reads a single cross-section with `xs(level=...)`. Part B reshapes data between wide and long layouts with `stack()` and `unstack()`, demonstrating how a column becomes a row index and back again. Part C combines datasets: `pd.merge()` performs a join on a shared key with inner, outer and left variants, and `combine_first()` fills gaps in one frame from another. These three operations are the foundation for anything involving grouped or panel-style data in pandas.",
-    "sections": [
-      {
-        "id": "a",
-        "letter": "A",
-        "title": "Building and querying a MultiIndex",
-        "youtubeVideo": "",
-        "video": "assets/videos/exp4-a.mp4",
-        "code": "import pandas as pd\n\ndata={\n    \"Name\":[\"aarav\",\"kanishka\",\"surya\",\"kushwanth\"],\n    \"Marks\":[82,92,89,96]\n}\ndf=pd.DataFrame(data)\nprint(df)\n\ndf=pd.DataFrame(\n    {\n       \"Marks\":[82,92,89,96]\n    },\n    index=[\n        [\"CSE-DS\",\"CSE-DS\",\"CSE\",\"CSE-DS\"],\n        [\"aarav\",\"kanishka\",\"surya\",\"kushwanth\"]\n    ]\n)\nprint(df)\n\ndf.index.names = [\"Department\", \"Name\"]\nprint(df)\n\nprint(df.loc[\"CSE-DS\",\"Marks\"])\n\ndf.loc[(\"CSE-DS\", \"aarav\")]\n\nprint(df.loc[\"CSE-DS\"])\n\nprint(df.loc[\"CSE\"])\n\nprint(df[\"Marks\"])\n\ndf=df.reset_index()\nprint(df)\n\n# Important ones:\n# MultiIndex        → Multiple index levels → DataFrame\n# index.names       → Give names to index levels\n# loc[]             → Access data using index labels\n# reset_index()     → Index → normal columns\n\nimport pandas as pd\ndata={\n    \"Name\":[\"Aarav\",\"kanishka\",\"surya\",\"kushwanth\"],\n    \"Marks\":[82,92,89,96]\n}\nprint(df)\ndf=pd.DataFrame(\n    {\n       \"Marks\":[82,92,89,96]\n    },\n    index=[\n        [\"CSE-DS\",\"CSE-DS\",\"CSE\",\"CSE-DS\"],\n        [\"aarav\",\"kanishka\",\"surya\",\"kushwanth\"]\n    ]\n)\nprint(\"Multi index---------------------------:\")\nprint(df)\ndf.index.names=[\"Department\",\"Name\"]\nprint(\"Giving names to index levels----------: \")\nprint(df)\nprint(\"Students Name and marks---------------:\")\nprint(df.loc[\"CSE-DS\",\"Marks\"])\nprint(\"CSE-DS students-----------------------:\")\nprint(df.loc[\"CSE-DS\"])\nprint(\"CSE students--------------------------:\")\nprint(df.loc[\"CSE\"])\nprint(\"Index → normal columns----------------:\")\ndf=df.reset_index()\nprint(df)",
-        "notes": "WHAT THIS DOES\nBuilds a two-level row index (Department, Name), names\neach level, then selects rows using .loc.\n\nKEY POINTS\n- index=[[...],[...]] creates two index levels\n- index.names = [...] labels each level\n- df.loc['CSE-DS'] returns that whole group\n- df.loc[('CSE-DS','aarav')] picks one exact row\n- reset_index() turns the index back into columns\n\nQUICK REFERENCE\n- MultiIndex      multiple index levels on a DataFrame\n- index.names     give names to the index levels\n- loc[]           access data using index labels\n- reset_index()   index -> normal columns\n\nWATCH OUT\n- this part rebuilds df from scratch halfway through,\n  which discards the earlier rows on purpose",
-        "outputImage": ""
-      },
-      {
-        "id": "b",
-        "letter": "B",
-        "title": "Reshaping data with stack and unstack",
-        "youtubeVideo": "",
-        "video": "assets/videos/exp4-b.mp4",
-        "code": "import pandas as pd\n\ndata={\n    \"DataScience\":[43,48],\n    \"Iot\":[45,41]\n}\ndf=pd.DataFrame(\n    data,\n    index=[\"aarav\",\"jaisimha\"]\n)\nprint(df)\n\nstacked=df.stack()\nprint(stacked)\n\nprint(df.unstack())\n\nprint(stacked.unstack())",
-        "notes": "WHAT THIS DOES\nMoves values between the column axis and the row\naxis, and then back again.\n\nKEY POINTS\n- stack() folds the columns down into the index\n- unstack() spreads the index back out to columns\n- stack() returns a Series with a MultiIndex\n- stacked.unstack() restores the original shape\n- stack() drops NaN by default\n\nWATCH OUT\n- stack and unstack are inverses, but stack returns a\n  Series while unstack returns a DataFrame\n- stacking behaviour changed across pandas versions,\n  so results can differ between releases",
-        "outputImage": ""
-      },
-      {
-        "id": "c",
-        "letter": "C",
-        "title": "Merging and combining DataFrames",
-        "youtubeVideo": "",
-        "video": "assets/videos/exp4-c.mp4",
-        "code": "import pandas as pd\n\ndata={\n    \"ID\":[1,2,3,4],\n    \"Name\":[\"Aarav\",\"Kanishka\",\"surya\",\"kushwanth\"]\n}\ndf1=pd.DataFrame(data)\ndata={\n    \"ID\":[1,2,3,5],\n    \"Marks\":[82,92,87,96]\n}\ndf2=pd.DataFrame(data)\nprint(df1)\nprint(df2)\n\ndf3=df1.merge(df2)\nprint(df3)\n\ndf3 = pd.merge(df1, df2, on=\"ID\", how=\"right\")\nprint(df3)\n\ndf3 = pd.merge(df1, df2, on=\"ID\", how=\"inner\")\nprint(df3)\n\ndf3 = pd.merge(df1, df2, on=\"ID\", how=\"left\")\nprint(df3)\n\ndf3 = pd.merge(df1, df2, on=\"ID\", how=\"outer\")\nprint(df3)\n\nprint(df3[df3[\"Marks\"] > 80])\n\ndf3[\"Marks\"] = df3[\"Marks\"].fillna(0)\nprint(df3)",
-        "notes": "WHAT THIS DOES\nJoins two tables on a shared ID column using all four\njoin types, then filters and fills.\n\nKEY POINTS\n- merge() matches on common columns automatically\n- on='ID' names the join key explicitly\n- inner  keeps only IDs present in both tables\n- left   keeps every row of the left table\n- right  keeps every row of the right table\n- outer  keeps everything, padding gaps with NaN\n\nWATCH OUT\n- ID 4 exists only in df1 and ID 5 only in df2, which\n  is exactly what makes the four join types differ\n- left and outer joins introduce NaN, which quietly\n  turns an integer column into float",
-        "outputImage": ""
-      }
-    ]
-  },
-  {
-    "id": 5,
-    "name": "Data Visualization with Matplotlib and Seaborn",
-    "tagline": "A full plotting suite over the Iris dataset and custom datasets.",
-    "authored": true,
-    "authoredNote": "Supplied for this site only - there is no Experiment 5 file in the submitted lab record. The other four experiments are converted from the student's own notebooks.",
-    "previewVideo": "assets/videos/exp5-preview.mp4",
-    "youtubeVideo": "",
-    "youtubeLink": "",
-    "githubLink": "",
-    "sourcePath": "C:\\Users\\suriv\\OneDrive\\Desktop\\DS experiments pra\\Exp5",
-    "sourceFiles": ["exp5a.ipynb"],
-    "summary": "This is the largest and most visual experiment, covering the plotting workflow with Matplotlib and Seaborn. It opens with the Iris dataset loaded directly from a remote CSV, followed by `head()`, `info()` and `describe()` to profile it. Five core chart types are then produced: a Matplotlib line plot of sepal and petal length, a Seaborn scatter plot coloured by species, a histogram with a kernel density overlay, a box plot comparing petal length across species, and a Seaborn pair plot of the full feature matrix. A second figure uses `plt.subplots()` to build a two-row annotated layout of monthly sales and expenses and exports it to PNG at 300 DPI. The remaining sections cover grouped and stacked bar plots built directly from a DataFrame with `df.plot()`, a histogram and filled KDE density plot of marks, a scatter plot of study hours against marks with the Pearson correlation coefficient printed, and a box plot of marks grouped by department.",
-    "sections": [
-      {
-        "id": "a",
-        "letter": "A",
-        "title": "Exploring the Iris dataset with five plot types",
-        "youtubeVideo": "",
-        "video": "assets/videos/exp5-a.mp4",
-        "code": "import pandas as pd\nimport matplotlib.pyplot as plt\nimport seaborn as sns\n# Load online dataset\nurl = \"https://raw.githubusercontent.com/mwaskom/seaborn-data/master/iris.csv\"\ndf = pd.read_csv(url)\n# Display first five records\nprint(\"First Five Records:\")\nprint(df.head())\n# Display dataset information\nprint(\"\\nDataset Information:\")\nprint(df.info())\n# Display statistical summary\nprint(\"\\nStatistical Summary:\")\nprint(df.describe())\n# ---------------------------------------------------\n# 1. Matplotlib-Line Plot\n# ---------------------------------------------------\nplt.figure(figsize=(8,5))\nplt.plot(df.index,df[\"sepal_length\"],label=\"Sepal Length\")\nplt.plot(df.index,df[\"petal_length\"],label=\"Petal Length\")\nplt.xlabel(\"Sample Index\")\nplt.ylabel(\"Length\")\nplt.title(\"Sepal Length and Petal Length\")\nplt.legend()\nplt.grid()\nplt.show()\n# ---------------------------------------------------\n# 2. Seaborn-Scatter Plot\n# ---------------------------------------------------\nplt.figure(figsize=(8,5))\nsns.scatterplot(\n    data=df,\n    x=\"sepal_length\",\n    y=\"petal_length\",\n    hue=\"species\"\n)\nplt.title(\"Sepal Length vs Petal Length\")\nplt.xlabel(\"Sepal Length\")\nplt.ylabel(\"Petal Length\")\nplt.show()\n# ---------------------------------------------------\n# 3. Seaborn-Histogram\n# ---------------------------------------------------\nplt.figure(figsize=(8, 5))\nsns.histplot(\n    data=df,\n    x=\"sepal_length\",\n    hue=\"species\",\n    kde=True\n)\nplt.title(\"Distribution of Sepal Length\")\nplt.xlabel(\"Sepal Length\")\nplt.ylabel(\"Frequency\")\nplt.show()\n# ---------------------------------------------------\n# 4. Seaborn-Box Plot\n# ---------------------------------------------------\nplt.figure(figsize=(8, 5))\nsns.boxplot(\n    data=df,\n    x=\"species\",\n    y=\"petal_length\"\n)\nplt.title(\"Petal Length by Species\")\nplt.xlabel(\"Species\")\nplt.ylabel(\"Petal Length\")\nplt.show()\n# ---------------------------------------------------\n# 5. Seaborn-Pair Plot\n# ---------------------------------------------------\nsns.pairplot(\n    df,\n    hue=\"species\"\n)\nplt.show()",
-        "outputImage": "",
-        "notes": "WHAT THIS DOES\nLoads the Iris dataset from the web, inspects it with\nhead/info/describe, then draws five plot types.\n\nKEY POINTS\n- read_csv(url) reads straight from a web address\n- info() shows dtypes and counts of missing values\n- describe() gives count/mean/std/min/quartiles/max\n- plot() draws directly from the DataFrame\n- scatterplot/histplot/boxplot/pairplot take data=\n- hue='species' colours the marks by species\n\nWATCH OUT\n- this part needs internet access for the CSV\n- pairplot() draws every numeric pair, so it gets\n  slow on wide dataframes\n- histplot(kde=True) overlays a smoothed density curve"
-      },
-      {
-        "id": "b",
-        "letter": "B",
-        "title": "Subplots and an annotated multi-panel figure",
-        "youtubeVideo": "",
-        "video": "assets/videos/exp5-b.mp4",
-        "code": "import matplotlib.pyplot as plt\nmonths=[\"Jan\",\"Feb\",\"Mar\",\"Apr\",\"May\",\"Jun\"]\nsales=[120,150,180,160,220,250]\nexpenses=[80,100,120,110,140,160]\nfig,ax=plt.subplots(2,1,figsize=(10,8))\nax[0].plot(months,sales,marker=\"o\",linewidth=2,label=\"Sales\")\nax[0].set_title(\"Monthly Sales\")\nax[0].set_xlabel(\"Month\")\nax[0].set_ylabel(\"Sales\")\nax[0].set_xticks(range(len(months)))\nax[0].set_xticklabels(months)\nax[0].annotate(\"Highest Sales\",xy=(5,250),xytext=(3.5,270),arrowprops=dict(arrowstyle=\"->\"))\nax[0].legend()\nax[0].grid(True)\nax[1].plot(months,expenses,marker=\"s\",linewidth=2,label=\"Expenses\")\nax[1].set_title(\"Monthly Expenses\")\nax[1].set_xlabel(\"Month\")\nax[1].set_ylabel(\"Expenses\")\nax[1].set_xticks(range(len(months)))\nax[1].set_xticklabels(months)\nax[1].annotate(\"Highest Expense\",xy=(5,160),xytext=(3.5,180),arrowprops=dict(arrowstyle=\"->\"))\nax[1].legend()\nax[1].grid(True)\nfig.suptitle(\"Monthly Sales and Expenses Analysis\",fontsize=16)\nplt.tight_layout()\nplt.savefig(\"monthly_sales_expenses.png\",dpi=300,bbox_inches=\"tight\")\nplt.show()",
-        "outputImage": "assets/img/monthly-sales-expenses.png",
-        "notes": "WHAT THIS DOES\nBuilds two stacked plots on one figure, labels the peak\nof each with an arrow, then saves a PNG.\n\nKEY POINTS\n- plt.subplots(2,1) returns a figure and an axes array\n- ax[0] and ax[1] are the top and bottom plots\n- set_xticks + set_xticklabels name the month axis\n- annotate() puts text at xytext and points at xy\n- suptitle() titles the whole figure, not one plot\n- tight_layout() stops labels being clipped\n- savefig(..., dpi=300) writes a print-quality file\n\nWATCH OUT\n- savefig() in this browser lab writes to the in-page\n  file system; in a normal Python run it writes to disk"
-      },
-      {
-        "id": "bi",
-        "letter": "B(i)",
-        "title": "Grouped bar plot of student marks",
-        "youtubeVideo": "",
-        "video": "assets/videos/exp5-bi.mp4",
-        "code": "import pandas as pd\nimport matplotlib.pyplot as plt\ndata={\n'Python':[85,90,78,88],\n'Java':[75,82,80,85],\n'C++':[80,76,85,90]\n}\ndf=pd.DataFrame(data,index=['Student1','Student2','Student3','Student4'])\nprint(\"DataFrame:\")\nprint(df)\ndf.plot(kind='bar',figsize=(8,5))\nplt.title(\"Student Marks in Different Programming Languages\")\nplt.xlabel(\"Students\")\nplt.ylabel(\"Marks\")\nplt.xticks(rotation=0)\nplt.legend(title=\"Subjects\")\nplt.tight_layout()\nplt.show()",
-        "outputImage": "",
-        "notes": "WHAT THIS DOES\nTurns a DataFrame of student marks into a grouped\n(clustered) bar chart.\n\nKEY POINTS\n- each DataFrame column becomes a bar group\n- the index supplies the x axis labels\n- kind='bar' selects vertical bars\n- legend(title='Subjects') names the colour key\n- tight_layout() keeps long labels inside the figure\n\nWATCH OUT\n- xticks(rotation=0) keeps labels horizontal; drop it\n  if they get crowded\n- this compares subjects per student - swap the axes\n  to compare students per subject instead"
-      },
-      {
-        "id": "bii",
-        "letter": "B(ii)",
-        "title": "Stacked bar plot of student marks",
-        "youtubeVideo": "",
-        "video": "assets/videos/exp5-bii.mp4",
-        "code": "import pandas as pd\nimport matplotlib.pyplot as plt\ndata={\n'Python':[85,90,78,88],\n'Java':[75,82,80,85],\n'C++':[80,76,85,90]\n}\ndf=pd.DataFrame(data,index=['Student1','Student2','Student3','Student4'])\nprint(\"DataFrame:\")\nprint(df)\ndf.plot(kind='bar',stacked=True,figsize=(8,5))\nplt.title(\"Stacked Bar Plot of Student Marks\")\nplt.xlabel(\"Students\")\nplt.ylabel(\"Total Marks\")\nplt.xticks(rotation=0)\nplt.legend(title=\"Subjects\")\nplt.tight_layout()\nplt.show()",
-        "outputImage": "",
-        "notes": "WHAT THIS DOES\nThe same data as the previous part, but the bars are\nstacked so each student shows one total height.\n\nKEY POINTS\n- stacked=True stacks the columns on each bar\n- the bar height becomes the sum of the subjects\n- useful for part-to-whole comparison\n- unlike grouped bars, one series hides another\n\nWATCH OUT\n- only the bottom segment shares a common baseline,\n  so comparing the upper segments is unreliable\n- use grouped bars when the values must be compared"
-      },
-      {
-        "id": "c",
-        "letter": "C",
-        "title": "Histogram and kernel density plot",
-        "youtubeVideo": "",
-        "video": "assets/videos/exp5-c.mp4",
-        "code": "import pandas as pd\nimport matplotlib.pyplot as plt\nimport seaborn as sns\ndata=[45,50,52,55,58,60,62,65,68,70,72,75,78,80,82,85,88,90,92,95]\ndf=pd.DataFrame({'Marks':data})\nprint(\"Observed Data:\")\nprint(df)\nplt.figure(figsize=(8,5))\nsns.histplot(df['Marks'],bins=6,kde=False)\nplt.title(\"Histogram of Marks\")\nplt.xlabel(\"Marks\")\nplt.ylabel(\"Frequency\")\nplt.tight_layout()\nplt.show()\nplt.figure(figsize=(8,5))\nsns.kdeplot(df['Marks'],fill=True)\nplt.title(\"Density Plot of Marks\")\nplt.xlabel(\"Marks\")\nplt.ylabel(\"Density\")\nplt.tight_layout()\nplt.show()",
-        "outputImage": "",
-        "notes": "WHAT THIS DOES\nPlots the distribution of one column as a histogram,\nthen as a smoothed density curve.\n\nKEY POINTS\n- histplot(x=...) bins a single numeric column\n- bins=6 sets how many bars are drawn\n- kde=True overlays the density estimate\n- kdeplot(fill=True) shades under the curve\n- bars count observations; the curve is smoothed\n\nWATCH OUT\n- the bin count changes the shape you see, so check\n  more than one bin width before concluding anything\n- a density estimate never runs on a column that still\n  holds NaN - drop or fill those first"
-      },
-      {
-        "id": "d",
-        "letter": "D",
-        "title": "Scatter plot and correlation coefficient",
-        "youtubeVideo": "",
-        "video": "assets/videos/exp5-d.mp4",
-        "code": "import pandas as pd\nimport matplotlib.pyplot as plt\nstudy_hours=[1,2,3,4,5,6,7,8,9,10]\nmarks=[45,50,55,60,65,70,72,80,85,90]\ndf=pd.DataFrame({'Study_Hours':study_hours,'Marks':marks})\nprint(\"Data:\")\nprint(df)\nplt.figure(figsize=(8,5))\nplt.scatter(df['Study_Hours'],df['Marks'])\nplt.title(\"Relationship Between Study Hours and Marks\")\nplt.xlabel(\"Study Hours\")\nplt.ylabel(\"Marks\")\nplt.grid(True)\nplt.tight_layout()\nplt.show()\ncorrelation=df['Study_Hours'].corr(df['Marks'])\nprint(\"\\nCorrelation Coefficient:\",round(correlation,2))",
-        "outputImage": "",
-        "notes": "WHAT THIS DOES\nPlots marks against study hours, then measures how\nstrongly the two move together.\n\nKEY POINTS\n- scatter(x, y) needs one value per point\n- corr() returns Pearson's r, between -1 and 1\n- round(r, 2) trims the printed value to 2 decimals\n- a positive r means both rise together\n- an r near 0 means no linear relationship\n\nWATCH OUT\n- correlation is not causation\n- r only measures LINEAR relationships; a curved\n  pattern can still score near zero\n- this data is almost perfectly linear, so the result\n  sits near 1 - real data rarely behaves so neatly"
-      },
-      {
-        "id": "e",
-        "letter": "E",
-        "title": "Box plot of marks by department",
-        "youtubeVideo": "",
-        "video": "assets/videos/exp5-e.mp4",
-        "code": "import pandas as pd\nimport matplotlib.pyplot as plt\nimport seaborn as sns\ndata={\n'Department':['CSE','CSE','CSE','CSE','CSE','ECE','ECE','ECE','ECE','ECE','EEE','EEE','EEE','EEE','EEE'],\n'Marks':[78,85,90,72,88,65,70,82,75,80,60,68,72,76,85]\n}\ndf=pd.DataFrame(data)\nprint(\"Data:\")\nprint(df)\nplt.figure(figsize=(8,5))\nsns.boxplot(x='Department',y='Marks',data=df)\nplt.title(\"Marks Distribution by Department\")\nplt.xlabel(\"Department\")\nplt.ylabel(\"Marks\")\nplt.grid(axis='y',linestyle='--',alpha=0.5)\nplt.tight_layout()\nplt.show()",
-        "outputImage": "",
-        "notes": "WHAT THIS DOES\nCompares the spread of marks across three departments\nusing a box plot.\n\nKEY POINTS\n- boxplot(x=..., y=..., data=...) groups by x\n- the box spans the middle 50% (Q1 to Q3)\n- the line inside the box is the median\n- whiskers reach the usual 1.5*IQR limits\n- points beyond the whiskers are drawn as outliers\n\nWATCH OUT\n- the box shows neither the mean nor the sample size\n- with only five rows per department the quartiles are\n  rough, so treat the shape as indicative"
-      }
-    ]
-  },
-  {
-    "id": 6,
-    "name": "Time Series, Date Ranges and Resampling",
-    "tagline": "Datetime indexes, time zones, calendar periods and resampling with pandas.",
-    "previewVideo": "",
-    "youtubeVideo": "",
-    "youtubeLink": "",
-    "videoSearchQuery": "pandas time series to_datetime date_range timezone resample tutorial",
-    "githubLink": "",
-    "sourcePath": "C:\\Users\\suriv\\OneDrive\\Desktop\\DS experiments pra\\Exp6",
-    "sourceFiles": [
-      "Exp6.ipynb"
-    ],
-    "summary": "Part A builds a pandas time series by indexing temperatures with pd.to_datetime() and then generates a DatetimeIndex with pd.date_range(), showing how a list of text dates becomes the axis every later operation works on. Part B moves into time zones: a range created with tz='Asia/Kolkata', the part A index localized with tz_localize() and then converted to America/New_York with tz_convert(), demonstrating that the instant stays fixed while the wall-clock time shifts. Part C turns to calendar Periods - adding and subtracting whole months from a monthly period, building a period_range, converting a monthly Period and PeriodIndex to daily frequency with asfreq(), and stamping Series and DataFrame rows into months with to_period(). Part D changes frequency with resample(): a 3-hourly mean and a 4-hourly sum as downsampling, then 30-minute upsampling shown twice, once leaving the new slots as NaN with asfreq() and once carrying the last value forward with ffill().",
-    "sections": [
-      {
-        "id": "a",
-        "letter": "A",
-        "title": "Creating a time series and generating date ranges",
-        "youtubeVideo": "",
-        "video": "",
-        "code": "import pandas as pd\n\ndates = pd.to_datetime([\n    '2001-08-03',\n    '2007-07-02',\n    '2008-03-08',\n    '2016-04-03',\n    '2015-06-02'\n])\ntemperature = [30, 40, 27, 30, 23]\ntime_series = pd.Series(\n    temperature,\n    index=dates\n)\nprint(\"Time Series:\")\nprint(time_series)\n\ndate_index = pd.date_range(\n    start='2027-08-03',\n    periods=7,\n    freq='D'\n)\nprint(\"Generated DatetimeIndex:\")\nprint(date_index)",
-        "outputImage": "",
-        "notes": "WHAT THIS DOES\nBuilds a pandas Series of temperatures indexed by real\ndates, then generates a fresh DatetimeIndex with date_range.\n\nKEY POINTS\n- pd.to_datetime(list) turns text dates into Timestamps\n- a Series with a DatetimeIndex is a time series\n- pd.date_range(start, periods, freq) builds an index\n- freq='D' means one stamp per day\n- the date index is the axis every later part works on\n\nWATCH OUT\n- frequency codes are case sensitive: 'D' day, 'h' hour,\n  'M' month-end, 'MS' month-start\n- to_datetime guesses the format; pass format= or\n  dayfirst= when the input is ambiguous"
-      },
-      {
-        "id": "b",
-        "letter": "B",
-        "title": "Time zones: localizing and converting timestamps",
-        "youtubeVideo": "",
-        "video": "",
-        "code": "india_dates = pd.date_range(\n    start='2007-08-03 09:00',\n    periods=3,\n    freq='h',\n    tz='Asia/Kolkata'\n)\nprint(\"1. Date Range with Asia/Kolkata Time Zone:\")\nprint(india_dates)\n\nlocalized_dates = dates.tz_localize('Asia/Kolkata')\n\nprint(\"\\n3. After Localizing to Asia/Kolkata:\")\nprint(localized_dates)\n\nnew_york_dates = localized_dates.tz_convert(\n    'America/New_York'\n)\n\nprint(\"\\n4. Converted to America/New_York:\")\nprint(new_york_dates)",
-        "outputImage": "",
-        "notes": "WHAT THIS DOES\nMakes a time-zone-aware date range, localizes the part A\nindex to Asia/Kolkata, then converts it to New York time.\n\nKEY POINTS\n- tz='Asia/Kolkata' sets the zone when the range is created\n- tz_localize() attaches a zone to naive timestamps\n- tz_convert() shifts an already-aware index to another zone\n- the instant is preserved; only the wall clock changes\n- India is UTC+5:30, New York is UTC-5 or UTC-4\n\nWATCH OUT\n- tz_localize fails on an index that is already tz-aware;\n  use tz_convert there instead\n- this part reuses dates from part A, so run the parts in order"
-      },
-      {
-        "id": "c",
-        "letter": "C",
-        "title": "Periods, period ranges and frequency conversion",
-        "youtubeVideo": "",
-        "video": "",
-        "code": "p = pd.Period('2007-08', freq='M')\nprint(\"Original Period:\")\nprint(p)\nprint(\"\\nAfter adding 2:\")\nprint(p + 2)\nprint(\"\\nAfter adding 5:\")\nprint(p + 5)\nprint(\"\\nAfter subtracting 1:\")\nprint(p - 1)\nprint(\"\\nAfter subtracting 3:\")\nprint(p - 3)\nperiods = pd.period_range(\n    start='2026-01',\n    periods=6,\n    freq='M'\n)\nprint(\"\\nRange of Periods:\")\nprint(periods)\n\np = pd.Period('2007-08', freq='M')\nprint(\"Original Period:\")\nprint(p)\ndaily_start = p.asfreq('D', how='start')\nprint(\"\\nMonthly Period converted to Daily (Start):\")\nprint(daily_start)\ndaily_end = p.asfreq('D', how='end')\nprint(\"\\nMonthly Period converted to Daily (End):\")\nprint(daily_end)\nperiod_index = pd.period_range(\n    start='2007-08',\n    periods=3,\n    freq='M'\n)\nprint(\"\\nOriginal PeriodIndex:\")\nprint(period_index)\ndaily_period_index = period_index.asfreq(\n    'D',\n    how='start'\n)\nprint(\"\\nPeriodIndex converted to Daily Frequency:\")\nprint(daily_period_index)\ndaily_period_index_end = period_index.asfreq(\n    'D',\n    how='end'\n)\nprint(\"\\nPeriodIndex converted to Daily Frequency (End):\")\nprint(daily_period_index_end)\n\ndates = pd.to_datetime([\n    '2007-01-8',\n    '2008-04-5',\n    '2009-06-3',\n    '2010-08-2'\n])\nsales = pd.Series(\n    [1000, 1500, 1800, 2200],\n    index=dates\n)\nprint(\"Original Series:\")\nprint(sales)\nperiod_series = sales.to_period('M')\nprint(\"\\nSeries converted to Monthly Periods:\")\nprint(period_series)\ndf = pd.DataFrame(\n    {\n        'Sales': [1000, 1500, 1800, 2200],\n        'Profit': [200, 300, 400, 500]\n    },\n    index=dates\n)\n\nprint(\"\\nOriginal DataFrame:\")\nprint(df)\nperiod_df = df.to_period('M')\nprint(\"\\nDataFrame converted to Monthly Periods:\")\nprint(period_df)",
-        "outputImage": "",
-        "notes": "WHAT THIS DOES\nWorks with Period objects and a PeriodIndex: arithmetic on a\nmonthly period, then converting calendar frequencies.\n\nKEY POINTS\n- pd.Period('2007-08', freq='M') is a whole month, not an instant\n- adding or subtracting an integer moves whole periods\n- pd.period_range(...) builds a range of periods\n- asfreq('D', how='start'/'end') maps a period to its first/last day\n- Series/DataFrame .to_period('M') stamps each row with its month\n\nWATCH OUT\n- a Period is a calendar span; a Timestamp is a single instant\n- asfreq on a Period needs how='start' or how='end'\n- this part rebuilds dates and sales, so run the parts in order"
-      },
-      {
-        "id": "d",
-        "letter": "D",
-        "title": "Resampling, downsampling and upsampling",
-        "youtubeVideo": "",
-        "video": "",
-        "code": "dates = pd.date_range(\n    start='2007-08-03 03:00',\n    periods=12,\n    freq='h'\n)\n\nvalues = [10, 12, 15, 14, 18, 20,\n          22, 21, 25, 28, 30, 32]\n\ntime_series = pd.Series(\n    values,\n    index=dates\n)\n\nprint(\"Original Hourly Time Series:\")\nprint(time_series)\n #2. Resampling - calculate 3-hourly mean\nresampled = time_series.resample('3h').mean()\nprint(\"\\nResampled Time Series - 3 Hour Mean:\")\nprint(resampled)\n #3. Downsampling - Hourly to 4-hourly\ndownsampled = time_series.resample('4h').sum()\nprint(\"\\nDownsampled Time Series - 4 Hour Sum:\")\nprint(downsampled)\n #4. Upsampling - Hourly to 30-minute intervals\nupsampled = time_series.resample('30min').asfreq()\nprint(\"\\nUpsampled Time Series - 30 Minute:\")\nprint(upsampled)\n# 5. Upsampling with Forward Fill\nupsampled_ffill = time_series.resample('30min').ffill()\nprint(\"\\nUpsampled Time Series using Forward Fill:\")\nprint(upsampled_ffill)",
-        "outputImage": "",
-        "notes": "WHAT THIS DOES\nTakes an hourly time series and changes its frequency:\n3-hourly mean, 4-hourly sum, then 30-minute upsampling with\nasfreq() and again with forward fill.\n\nKEY POINTS\n- resample('3h').mean() groups 3 hours into one averaged row\n- downsampling reduces rows; upsampling adds empty ones\n- resample('4h').sum() adds the values in each 4-hour window\n- asfreq('30min') inserts NaN where no original sample exists\n- ffill() carries the last known value forward instead of NaN\n\nWATCH OUT\n- downsampling must pick an aggregator (mean, sum, max ...)\n- upsampling introduces NaN unless you fill them\n- ffill() invents data between samples; use it only when that holds"
-      }
-    ]
-  },
-  {
-    "id": 7,
-    "name": "GroupBy Operations and Data Aggregation",
-    "tagline": "Grouping data by one or more columns and aggregating summary statistics with pandas.",
-    "previewVideo": "",
-    "youtubeVideo": "",
-    "youtubeLink": "",
-    "videoSearchQuery": "pandas groupby aggregation multiple columns tutorial",
-    "githubLink": "",
-    "sourcePath": "C:\\Users\\suriv\\OneDrive\\Desktop\\DS experiments pra\\Exp7",
-    "sourceFiles": [
-      "Exp7.ipynb"
-    ],
-    "tools": [
-      "Python",
-      "pandas"
-    ],
-    "objective": "To demonstrate pandas GroupBy operations: splitting a DataFrame by one or more columns, iterating over the resulting groups, and aggregating values with mean(), sum(), std() and agg() to produce per-group summary statistics.",
-    "summary": "Part A builds a student DataFrame and groups it first by Department and then by Department together with Year, printing every group and the mean marks for each key. Part B uses groupby().aggregate() with a dictionary of functions to compute the sum, mean and standard deviation of Marks and Attendance for each department in one call. Part C applies the same GroupBy workflow to the 150-row Iris dataset loaded from a remote CSV: grouping by species, grouping by species and sepal width, producing a multi-level summary table, counting records per species and calculating average petal length, average petal width and maximum sepal length. The three parts show how a single grouping key, multiple keys and multiple aggregation functions change the shape and detail of the summary.",
-    "output": "Verified against the supplied notebook and a local run of all three cells. Part A: average marks by department are CSE 86.25 and ECE 79.50; grouping by department and year gives CSE year 2 = 83.333333, CSE year 3 = 95.0, ECE year 2 = 70.0 and ECE year 3 = 82.666667. Part B: Marks sums/means are CSE 240/80.0, ECE 210/70.0 and EEE 270/90.0, with Attendance means 90.0, 80.0 and 95.0. Part C: sepal length means are setosa 5.006, versicolor 5.936 and virginica 6.588; petal length means are 1.462, 4.260 and 5.552.",
-    "sections": [
-      {
-        "id": "a",
-        "letter": "A",
-        "title": "Grouping by Department and by Department + Year",
-        "youtubeVideo": "",
-        "video": "",
-        "code": "import pandas as pd\n\ndata = {\n    'Name': ['Ravi', 'Sita', 'Arun', 'Priya', 'Kiran', 'Anil', 'Lakshmi', 'Rahul'],\n    'Department': ['CSE', 'CSE', 'ECE', 'ECE', 'CSE', 'ECE', 'CSE', 'ECE'],\n    'Year': [2, 2, 3, 3, 2, 3, 3, 2],\n    'Marks': [85, 90, 78, 88, 75, 82, 95, 70]\n}\n\ndf = pd.DataFrame(data)\n\nprint(\"Original DataFrame:\")\nprint(df)\n\nprint(\"\\n1. Group by Department:\")\n\ngroup1 = df.groupby('Department')\n\nfor name, group in group1:\n    print(\"\\nDepartment:\", name)\n    print(group)\n\nprint(\"\\nAverage Marks by Department:\")\nprint(df.groupby('Department')['Marks'].mean())\n\nprint(\"\\n2. Group by Department and Year:\")\n\ngroup2 = df.groupby(['Department', 'Year'])\n\nfor name, group in group2:\n    print(\"\\nGroup:\", name)\n    print(group)\n\nprint(\"\\nAverage Marks by Department and Year:\")\nprint(df.groupby(['Department', 'Year'])['Marks'].mean())",
-        "notes": "WHAT THIS DOES\nBuilds an 8-row student DataFrame, prints it, splits it\ninto groups with df.groupby('Department'), then groups\nby the pair of columns Department and Year.\n\nKEY POINTS\n- groupby('Department') creates one group per department\n- iterating over a GroupBy yields (name, group) pairs\n- groupby(['Department', 'Year']) uses a tuple as the key\n- ['Marks'].mean() aggregates one column for every group\n- CSE averages 86.25 and ECE averages 79.50\n\nEXPECTED OUTPUT (verified)\nDepartment means: CSE 86.25, ECE 79.50\nDepartment + Year means: CSE year 2 = 83.333333,\nCSE year 3 = 95.0, ECE year 2 = 70.0,\nECE year 3 = 82.666667",
-        "outputImage": ""
-      },
-      {
-        "id": "b",
-        "letter": "B",
-        "title": "Aggregating Marks and Attendance by Department",
-        "youtubeVideo": "",
-        "video": "",
-        "code": "import pandas as pd\n\ndata = {\n    'Department': ['CSE', 'CSE', 'CSE', 'ECE', 'ECE', 'ECE',\n                   'EEE', 'EEE', 'EEE'],\n    'Marks': [80, 75, 85, 70, 65, 75, 90, 85, 95],\n    'Attendance': [90, 85, 95, 80, 75, 85, 95, 90, 100]\n}\n\ndf = pd.DataFrame(data)\n\nprint(\"Original DataFrame:\")\nprint(df)\n\nresult = df.groupby('Department').aggregate({\n    'Marks': ['sum', 'mean', 'std'],\n    'Attendance': ['sum', 'mean', 'std']\n})\n\nprint(\"\\nSummary Statistics:\")\nprint(result)",
-        "notes": "WHAT THIS DOES\nGroups nine students by department and asks for three\nstatistics (sum, mean, std) on both Marks and Attendance\nin a single aggregate() call.\n\nKEY POINTS\n- aggregate({...}) takes a dict of column -> function list\n- the result gets two column levels: Marks/Attendance,\n  then sum/mean/std\n- CSE: Marks sum 240, mean 80.0, std 5.0\n- ECE: Marks sum 210, mean 70.0, std 5.0\n- EEE: Marks sum 270, mean 90.0, std 5.0\n\nEXPECTED OUTPUT (verified)\nAttendance means: CSE 90.0, ECE 80.0, EEE 95.0",
-        "outputImage": ""
-      },
-      {
-        "id": "c",
-        "letter": "C",
-        "title": "GroupBy on the Iris dataset with one and two keys",
-        "youtubeVideo": "",
-        "video": "",
-        "code": "import pandas as pd\n\nurl = \"https://raw.githubusercontent.com/mwaskom/seaborn-data/master/iris.csv\"\ndf = pd.read_csv(url)\n\nprint(\"First 5 Records:\")\nprint(df.head())\n\nprint(\"\\nDataset Information:\")\nprint(df.info())\n\nprint(\"\\nStatistical Summary:\")\nprint(df.describe())\n\nprint(\"\\n1. GroupBy using a Single Column:\")\ngroup_single = df.groupby('species')['sepal_length'].agg(\n    ['count', 'sum', 'mean', 'std', 'min', 'max']\n)\nprint(group_single)\n\nprint(\"\\n2. GroupBy using Multiple Columns:\")\ngroup_multiple = df.groupby(\n    ['species', 'sepal_width']\n)['sepal_length'].mean()\nprint(group_multiple.head(15))\n\nprint(\"\\n3. Summary Statistics:\")\nsummary = df.groupby('species').agg({\n    'sepal_length': ['mean', 'std', 'min', 'max'],\n    'sepal_width': ['mean', 'std', 'min', 'max'],\n    'petal_length': ['mean', 'std', 'min', 'max'],\n    'petal_width': ['mean', 'std', 'min', 'max']\n})\n\nprint(summary)\n\nprint(\"\\n4. Number of Records in Each Species:\")\nprint(df['species'].value_counts())\n\nprint(\"\\nAverage Petal Length by Species:\")\nprint(df.groupby('species')['petal_length'].mean())\n\nprint(\"\\nAverage Petal Width by Species:\")\nprint(df.groupby('species')['petal_width'].mean())\n\nprint(\"\\nMaximum Sepal Length by Species:\")\nprint(df.groupby('species')['sepal_length'].max())",
-        "notes": "WHAT THIS DOES\nLoads the Iris dataset from the seaborn-data CSV, profiles\nit, then applies GroupBy with one key, two keys and\nseveral aggregations.\n\nKEY POINTS\n- read_csv(url) loads the 150-row Iris dataset\n- groupby('species')['sepal_length'].agg([...]) gives\n  count, sum, mean, std, min and max\n- groupby(['species', 'sepal_width']) groups on two columns\n- agg({...}) produces a multi-level summary table\n- value_counts() counts 50 records in each species\n\nEXPECTED OUTPUT (verified)\nSepal length means: setosa 5.006, versicolor 5.936,\nvirginica 6.588\nPetal length means: setosa 1.462, versicolor 4.260,\nvirginica 5.552\nThis part downloads iris.csv from the internet when run.",
-        "outputImage": ""
-      }
-    ]
-  },
-  {
-    "id": 8,
-    "name": "Web Scraping and Sentiment Analysis of Product Reviews",
-    "tagline": "Scrape product reviews from HTML and classify them as positive, negative or neutral.",
-    "previewVideo": "",
-    "youtubeVideo": "",
-    "youtubeLink": "",
-    "videoSearchQuery": "",
-    "githubLink": "",
-    "sourcePath": "",
-    "sourceFiles": [],
-    "tools": ["Python", "pandas", "re"],
-    "objective": "To scrape product reviews from a static HTML page and perform a simple lexicon-based sentiment analysis.",
-    "summary": "Part A extracts product, review text and rating from a small HTML document using regular expressions. Part B builds a DataFrame and labels each review as positive, negative or neutral using a keyword lexicon, then summarises the results per product.",
-    "output": "Extracts six reviews and reports sentiment counts per product.",
-    "sections": [
-      {
-        "id": "a",
-        "letter": "A",
-        "title": "Scraping reviews from HTML",
-        "youtubeVideo": "",
-        "video": "",
-        "code": `import re
-import pandas as pd
-
-html = """
-<div class="review"><span class="product">Phone X</span><p class="text">Great battery and camera. Highly recommended!</p><span class="rating">5</span></div>
-<div class="review"><span class="product">Phone X</span><p class="text">Poor build quality and battery drains fast.</p><span class="rating">2</span></div>
-<div class="review"><span class="product">Phone X</span><p class="text">Good value for money and decent performance.</p><span class="rating">4</span></div>
-<div class="review"><span class="product">Laptop Y</span><p class="text">Excellent display and fast processor. Love it.</p><span class="rating">5</span></div>
-<div class="review"><span class="product">Laptop Y</span><p class="text">Disappointing keyboard and slow boot time.</p><span class="rating">2</span></div>
-<div class="review"><span class="product">Laptop Y</span><p class="text">Average machine, nothing special.</p><span class="rating">3</span></div>
-"""
-
-reviews = []
-for block in re.findall(r'<div class="review">(.*?)</div>', html, re.S):
-    product = re.search(r'<span class="product">(.*?)</span>', block).group(1)
-    text = re.search(r'<p class="text">(.*?)</p>', block).group(1)
-    rating = int(re.search(r'<span class="rating">(.*?)</span>', block).group(1))
-    reviews.append({"product": product, "text": text, "rating": rating})
-
-df = pd.DataFrame(reviews)
-print("Scraped reviews:")
-print(df.to_string(index=False))`,
-        "notes": "WHAT THIS DOES\nParses a static HTML string with regular expressions and builds a DataFrame of product reviews.",
-        "outputImage": ""
-      },
-      {
-        "id": "b",
-        "letter": "B",
-        "title": "Sentiment analysis of the reviews",
-        "youtubeVideo": "",
-        "video": "",
-        "code": `import pandas as pd
-
-df = pd.DataFrame([
-    {"product": "Phone X", "text": "Great battery and camera. Highly recommended!", "rating": 5},
-    {"product": "Phone X", "text": "Poor build quality and battery drains fast.", "rating": 2},
-    {"product": "Phone X", "text": "Good value for money and decent performance.", "rating": 4},
-    {"product": "Laptop Y", "text": "Excellent display and fast processor. Love it.", "rating": 5},
-    {"product": "Laptop Y", "text": "Disappointing keyboard and slow boot time.", "rating": 2},
-    {"product": "Laptop Y", "text": "Average machine, nothing special.", "rating": 3},
-])
-
-positive = {"great", "good", "excellent", "recommended", "fast", "love", "best", "decent", "value"}
-negative = {"poor", "bad", "drains", "worst", "disappointing", "slow", "average"}
-
-def sentiment(text):
-    words = set(text.lower().replace(".", "").split())
-    score = len(words & positive) - len(words & negative)
-    if score > 0:
-        return "positive"
-    if score < 0:
-        return "negative"
-    return "neutral"
-
-df["sentiment"] = df["text"].apply(sentiment)
-print(df[["product", "rating", "sentiment"]].to_string(index=False))
-print()
-print("Sentiment counts by product:")
-print(df.groupby(["product", "sentiment"]).size().unstack(fill_value=0))`,
-        "notes": "WHAT THIS DOES\nLabels each review with a small keyword lexicon and summarises sentiment per product.",
-        "outputImage": ""
-      }
-    ]
-  },
-  {
-    "id": 9,
-    "name": "Case Study: Customer Personality Analysis",
-    "tagline": "Segment customers with K-Means clustering and turn segments into marketing strategies.",
-    "previewVideo": "",
-    "youtubeVideo": "",
-    "youtubeLink": "",
-    "videoSearchQuery": "",
-    "githubLink": "https://github.com/jaisimha16",
-    "sourcePath": "",
-    "sourceFiles": [],
-    "tools": ["Python", "Pandas", "Matplotlib", "Seaborn", "Scikit-learn"],
-    "objective": "To analyze customer data and identify different customer segments based on income, age, spending habits, purchasing behaviour and preferences, so that a business can target the right customers, improve products and increase sales while reducing marketing cost.",
-    "summary": "Analyzes customer segments from purchasing behaviour using the K-Means clustering algorithm. Covers data collection, cleaning, exploratory analysis, clustering with the Elbow Method and Silhouette Score, segment interpretation and targeted marketing strategies.",
-    "output": "Section A - a scatter plot of customer segments coloured by cluster. Section B - the Elbow plot of inertia versus K and the silhouette scores for K = 2 to 7.",
-    "sections": [
-      {
-        "id": "a",
-        "letter": "A",
-        "title": "KMeans clustering on Mall Customers",
-        "youtubeVideo": "",
-        "video": "",
-        "code": `import pandas as pd
-import seaborn as sns
-import matplotlib.pyplot as plt
-from sklearn.cluster import KMeans
-
-url = "https://raw.githubusercontent.com/selva86/datasets/master/Mall_Customers.csv"
-df = pd.read_csv(url)
-
-X = df[["Annual Income (k$)", "Spending Score (1-100)"]]
-
-kmeans = KMeans(n_clusters=5, random_state=0)
-df["Cluster"] = kmeans.fit_predict(X)
-
-sns.scatterplot(data=df, x="Annual Income (k$)", y="Spending Score (1-100)",
-                hue="Cluster", palette="tab10")
-plt.title("Customer Segments")
-plt.xlabel("Annual Income (k$)")
-plt.ylabel("Spending Score")
-plt.show()
-`,
-        "notes": "WHAT THIS DOES\nGroups the customers with KMeans(n_clusters=5). fit_predict() both fits the model and returns the cluster label for every row. The scatter plot colours each point by its cluster.",
-        "outputImage": ""
-      },
-      {
-        "id": "b",
-        "letter": "B",
-        "title": "Customer personality segmentation with the Elbow Method",
-        "youtubeVideo": "",
-        "video": "",
-        "code": `import pandas as pd
-import matplotlib.pyplot as plt
-import seaborn as sns
-from sklearn.preprocessing import StandardScaler
-from sklearn.cluster import KMeans
-from sklearn.metrics import silhouette_score
-
-df = pd.read_csv("marketing_campaign.csv", sep="\\t")
-
-features = ["Income", "MntWines", "MntFruits", "MntMeatProducts",
-            "MntFishProducts", "MntSweetProducts", "MntGoldProds"]
-data = df[features].copy()
-data = data.fillna(data.median())
-data = data.clip(lower=data.quantile(0.01), upper=data.quantile(0.99), axis=1)
-
-scaler = StandardScaler()
-X = scaler.fit_transform(data)
-
-inertias, scores = [], []
-for k in range(2, 8):
-    model = KMeans(n_clusters=k, random_state=42, n_init=10)
-    labels = model.fit_predict(X)
-    inertias.append(model.inertia_)
-    scores.append(silhouette_score(X, labels))
-
-plt.plot(range(2, 8), inertias, marker='o')
-plt.xlabel('Number of Clusters (K)')
-plt.ylabel('Inertia')
-plt.title('Elbow Method')
-plt.show()
-print("Silhouette scores:", dict(zip(range(2, 8), scores)))
-`,
-        "notes": "WHAT THIS DOES\nStandardScaler() gives every feature mean 0 and standard deviation 1 so that income does not dominate the smaller spending columns. The Elbow plot and Silhouette Score help choose K.",
-        "outputImage": ""
-      }
-    ]
-  },
-  {
-    "id": 10,
-    "name": "Case Study: Text Emotion Detection",
-    "tagline": "Detect the emotion in a short text message with Naive Bayes and CountVectorizer.",
-    "previewVideo": "",
-    "youtubeVideo": "",
-    "youtubeLink": "",
-    "videoSearchQuery": "",
-    "githubLink": "https://github.com/jaisimha16",
-    "sourcePath": "",
-    "sourceFiles": [],
-    "tools": ["Python", "Scikit-learn", "CountVectorizer", "Multinomial Naive Bayes"],
-    "objective": "To develop a machine learning model that identifies the emotion expressed in a text message and predicts the most suitable emotion category.",
-    "summary": "Detects the emotion expressed in a short text message and maps it to a suitable emoji. Trains a Naive Bayes classifier on a small labelled dataset using CountVectorizer, then predicts the emotion of a new message.",
-    "output": "Section A - the predicted emotion label for the test message ['I am so sad today'].",
-    "sections": [
-      {
-        "id": "a",
-        "letter": "A",
-        "title": "Train a Naive Bayes text-emotion classifier",
-        "youtubeVideo": "",
-        "video": "",
-        "code": `from sklearn.feature_extraction.text import CountVectorizer
-from sklearn.naive_bayes import MultinomialNB
-
-texts = ["I am happy", "I am angry", "I feel sad", "I love this"]
-labels = ["happy", "angry", "sad", "happy"]
-
-vec = CountVectorizer()
-X = vec.fit_transform(texts)
-
-model = MultinomialNB()
-model.fit(X, labels)
-
-test = vec.transform(["I am so sad today"])
-print(model.predict(test))
-`,
-        "notes": "WHAT THIS DOES\nCountVectorizer() builds a vocabulary of words and turns each text into a vector of word counts. MultinomialNB() learns the probability of each word given each emotion label.",
-        "outputImage": ""
-      }
-    ]
-  }
-];
-
-/* -------------------------------------------------------------------------
-   4. MODULES  (shown on the Modules page)
-   -------------------------------------------------------------------------
-   The laboratory is organised into five syllabus modules, and the five
-   modules follow the same order as the `experiments` array above.
-   `experiments` lists the experiment ids that belong to the module. `title`
-   is the real chapter title taken from the module document, and `pdf` is its
-   file under assets/pdfs/modules/ opened in the browser PDF viewer from the
-   Modules page. Experiment 6 is not part of a module document, so no module
-   lists it.
-   ------------------------------------------------------------------------- */
-var modules = [
-  {
-    number: 1,
-    title: "Types of Data Analysis",
-    pdf: "assets/pdfs/modules/module-1-types-of-data-analysis.pdf",
-    description:
-      "Building a DataFrame from a Python dictionary, inspecting it with head() and shape, " +
-      "then persisting it three ways - CSV with to_csv(), JSON with to_json() and an Excel " +
-      "workbook with to_excel() - and reading each format back to confirm the round trip.",
-    experiments: [1]
-  },
-  {
-    number: 2,
-    title: "Extracting Meaning from Data",
-    pdf: "assets/pdfs/modules/module-2-extracting-meaning-from-data.pdf",
-    description:
-      "The two ways real data reaches a workflow: calling a REST API with the requests " +
-      "library and parsing the JSON payload into a DataFrame, and creating, querying and " +
-      "updating a SQLite database from Python with sqlite3.",
-    experiments: [2]
-  },
-  {
-    number: 3,
-    title: "Feature Selection and Decision Tree Foundations",
-    pdf: "assets/pdfs/modules/module-3-feature-selection-and-decision-tree-foundations.pdf",
-    description:
-      "Cleaning messy data before analysis - missing values with isna(), fillna() and " +
-      "dropna(), categorical encoding with map() and replace(), outlier detection with the " +
-      "1.5 x IQR rule, and text extraction with regular expressions.",
-    experiments: [3]
-  },
-  {
-    number: 4,
-    title: "Ensemble Learning",
-    pdf: "assets/pdfs/modules/module-4-ensemble-learning.pdf",
-    description:
-      "Handling data that is more complex than a flat table - hierarchical MultiIndex " +
-      "lookups, stack() and unstack() reshaping between wide and long layouts, and merging " +
-      "or combining datasets with pd.merge() and combine_first().",
-    experiments: [4]
-  },
-  {
-    number: 5,
-    title: "Dimensionality Reduction",
-    pdf: "assets/pdfs/modules/module-5-dimensionality-reduction.pdf",
-    description:
-      "The full plotting workflow - line, scatter, histogram, KDE, box, pair, grouped and " +
-      "stacked bar charts, annotated multi-panel subplots and PNG export - over the Iris " +
-      "dataset and custom datasets.",
-    experiments: [5]
-  }
-];
-
-/* -------------------------------------------------------------------------
-   5. TOOLS  (shown on the Tools page)
-   -------------------------------------------------------------------------
-   Only libraries, formats and runtimes that appear in the experiment code or
-   in the Code Run page are listed. Each entry:
-      kind          small category label shown above the name
-      name          display name
-      definition    one-line explanation of what the tool is
-      use           what it is used for in THIS laboratory
-      experiments   experiment ids that use it ([] when it belongs to Code Run)
-      where         optional label for the non-experiment place it is used
-      whereHref     optional link target for `where` (defaults to #/codelab)
-   ------------------------------------------------------------------------- */
-var tools = [
-  {
-    kind: "Language",
-    name: "Python",
-    definition: "The general-purpose programming language every experiment is written in.",
-    use: "All experiment source is plain Python; the Code Run page executes it in the browser.",
-    experiments: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-  },
-  {
-    kind: "Library",
-    name: "Pandas",
-    definition: "The DataFrame library for tabular data in Python.",
-    use: "Creates, inspects, exports, cleans, reshapes, merges and groups the data in every experiment.",
-    experiments: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-  },
-  {
-    kind: "Library",
-    name: "NumPy",
-    definition: "Numerical arrays and mathematics for Python.",
-    use: "Supplies NaN for the missing-value tables and the quantile maths behind the IQR outlier fences in Experiment 3; also the Code Run starter code.",
-    experiments: [3],
-    where: "Code Run starter code"
-  },
-  {
-    kind: "Library",
-    name: "Requests",
-    definition: "A simple HTTP client for calling web services from Python.",
-    use: "Calls the public GitHub REST API, prints the HTTP status code and turns the JSON response into a DataFrame.",
-    experiments: [2]
-  },
-  {
-    kind: "Standard library",
-    name: "SQLite (sqlite3)",
-    definition: "A zero-configuration relational database that ships with Python.",
-    use: "Connects to Engineer.db, creates the Engineers table and runs INSERT, SELECT, UPDATE and DELETE in Experiment 2 part B.",
-    experiments: [2]
-  },
-  {
-    kind: "Standard library",
-    name: "Regular Expressions (re)",
-    definition: "Python's pattern-matching library for searching inside text.",
-    use: "findall(), search(), match(), split() and sub() pull phone numbers and email addresses out of free text in Experiment 3 part D.",
-    experiments: [3]
-  },
-  {
-    kind: "Library",
-    name: "Matplotlib",
-    definition: "The base 2-D plotting library for Python.",
-    use: "Line plots, annotated multi-panel subplots, grouped and stacked bar charts, histograms, scatter plots and 300 DPI PNG export in Experiment 5.",
-    experiments: [5]
-  },
-  {
-    kind: "Library",
-    name: "Seaborn",
-    definition: "Statistical charts built on top of Matplotlib.",
-    use: "Scatter plots coloured by species, histograms with a KDE overlay, box plots and pair plots over the Iris and marks datasets.",
-    experiments: [5]
-  },
-  {
-    kind: "Data formats",
-    name: "CSV, JSON and Excel",
-    definition: "The three flat-file formats pandas reads and writes.",
-    use: "The to_csv / read_csv, to_json / read_json and to_excel / read_excel round trips demonstrated in Experiment 1.",
-    experiments: [1]
-  },
-  {
-    kind: "Notebook",
-    name: "Jupyter Notebook",
-    definition: "The notebook format that mixes code, output and notes in cells.",
-    use: "Code Run renders DataFrame output as HTML tables the way Jupyter does, and files can be opened with a .ipynb name.",
-    experiments: [],
-    where: "Code Run"
-  },
-  {
-    kind: "Runtime",
-    name: "Pyodide",
-    definition: "CPython compiled to WebAssembly, so Python runs entirely inside the browser.",
-    use: "Powers the Code Run page, delivering pandas, NumPy, Matplotlib and Seaborn with nothing to install.",
-    experiments: [],
-    where: "Code Run"
-  }
-];
-
-/* Make the array available to the app, both in the browser and in Node tests. */
-if (typeof module !== "undefined" && module.exports) {
-  module.exports = { laboratory, labMeta, student, social, experiments, modules, tools };
-}

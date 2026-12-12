@@ -1,3095 +1,2686 @@
-/* ==========================================================================
-   Digital Laboratory
-   All rendering and interaction logic.
-   Every value shown here is read from assets/js/data.js.
-   ========================================================================== */
+/* =====================================================================
+   app.js — navigation + every page
+   HOME → search, student ID card, experiments overview
+   EXPERIMENTS → all experiments grouped by the five modules
+   EXPERIMENT → detailed view (aim, description, tools, procedure,
+                code, expected output, result)
+   MODULES → five module cards → module page with its experiments
+   TOOLS → Data Science tools and libraries grouped by category
+   All content comes from assets/js/data.js (window.LAB).
+   ===================================================================== */
 (function () {
-  "use strict";
+  'use strict';
 
-  /* ---------------------------------------------------------------------
-     0. SHORT HELPERS
-     --------------------------------------------------------------------- */
-  const $ = (sel, root) => (root || document).querySelector(sel);
-  const $$ = (sel, root) => Array.prototype.slice.call((root || document).querySelectorAll(sel));
+  var LAB = window.LAB || null;
+  var STORE = window.DS_Store || null;
+  var AUTH = window.DS_Auth || null;
+  var PREVIEW_SECONDS = 10;
+  var searchQuery = '';
+  var suggestIndex = -1;
+  var expSearch = '';
+  var expModuleFilter = 'all';
+  var toolQuery = '';
+  var toolCat = 'all';
+  var isAdmin = false;
+  var adminUser = null;
 
-  function esc(str) {
-    return String(str == null ? "" : str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
+  /* ---------------- helpers ---------------- */
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
   }
 
-  const PREVIEW_SECONDS = 15; // length of the hover preview clip
+  function allExperiments() { return (LAB && LAB.experiments) || []; }
+  function allModules() { return (LAB && LAB.modules) || []; }
+  function allToolCategories() { return (LAB && LAB.tools) || []; }
 
-  function plural(n, one, many) {
-    return n + " " + (n === 1 ? one : many || one + "s");
+  function getExperiment(id) {
+    var list = allExperiments();
+    for (var i = 0; i < list.length; i++) if (String(list[i].id) === String(id)) return list[i];
+    return null;
   }
 
-  function initialsOf(name) {
-    const parts = String(name || "")
-      .replace(/[^A-Za-z\s.]/g, "")
-      .trim()
-      .split(/\s+/)
+  function getModule(id) {
+    var list = allModules();
+    for (var i = 0; i < list.length; i++) if (String(list[i].id) === String(id)) return list[i];
+    return null;
+  }
+
+  function moduleOfExperiment(exp) {
+    var list = allModules();
+    for (var i = 0; i < list.length; i++) {
+      var ids = list[i].expIds || [];
+      for (var j = 0; j < ids.length; j++) if (String(ids[j]) === String(exp.id)) return list[i];
+    }
+    return { id: '—', title: 'Unassigned', description: '', expIds: [] };
+  }
+
+  function experimentsOfModule(m) {
+    if (!m) return [];
+    return (m.expIds || []).map(getExperiment).filter(Boolean);
+  }
+
+  /* module study files (the PDFs in the modules/ folder) ------------------ */
+  function allMaterials() { return (LAB && LAB.materials) || []; }
+
+  function getMaterial(id) {
+    var list = allMaterials();
+    for (var i = 0; i < list.length; i++) if (String(list[i].id) === String(id)) return list[i];
+    return null;
+  }
+
+  /* chapters are stored as an ordered list of titles; chapter N opens on
+     PDF page N+1 in every module file. */
+  function materialChapters(m) {
+    var titles = (m && m.chapters) || [];
+    return titles.map(function (title, idx) {
+      return { n: idx + 1, title: title, page: idx + 2 };
+    });
+  }
+
+  function getChapter(m, n) {
+    n = parseInt(n, 10);
+    if (!m || !n || n < 1) return null;
+    return materialChapters(m)[n - 1] || null;
+  }
+
+  function metaOf(exp) { return (LAB && LAB.meta && LAB.meta[exp.id]) || {}; }
+
+  function recentExperiments(n) {
+    var list = allExperiments().slice();
+    list.sort(function (a, b) {
+      var ac = a.createdAt != null, bc = b.createdAt != null;
+      if (ac && bc) return b.createdAt - a.createdAt;
+      if (ac) return -1;
+      if (bc) return 1;
+      return (parseInt(b.id, 10) || 0) - (parseInt(a.id, 10) || 0);
+    });
+    return list.slice(0, n);
+  }
+
+  function toolTotal() {
+    if (STORE) return STORE.toolCount();
+    var n = 0;
+    allToolCategories().forEach(function (c) { n += (c.items || []).length; });
+    return n;
+  }
+
+  function toolBySlug(s) {
+    var cats = allToolCategories();
+    for (var i = 0; i < cats.length; i++) {
+      for (var j = 0; j < cats[i].items.length; j++) {
+        if (slug(cats[i].items[j].name) === s) return { tool: cats[i].items[j], category: cats[i].category };
+      }
+    }
+    return null;
+  }
+
+  function algorithmHTML(text) {
+    var steps = String(text || '').split('\n')
+      .map(function (s) { return s.replace(/^\s*\d+[.)]\s*/, '').trim(); })
       .filter(Boolean);
-    if (!parts.length) return "?";
-    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    if (!steps.length) return '';
+    return '<ol class="proc-list">' + steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>';
   }
 
-  function highlightMatch(text, query) {
-    const safe = esc(text);
-    if (!query) return safe;
-    const needle = query.trim();
-    if (!needle) return safe;
-    const rx = new RegExp("(" + needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "ig");
-    return safe.replace(rx, "<mark>$1</mark>");
+  function statCard(label, value, href, icon) {
+    return '<a class="stat-card" href="' + href + '">' +
+      '<span class="stat-ico">' + icon + '</span>' +
+      '<span class="stat-val">' + esc(value) + '</span>' +
+      '<span class="stat-lbl">' + esc(label) + '</span>' +
+    '</a>';
   }
 
-  let toastTimer = null;
-  function toast(message) {
-    const node = $("#toast");
-    if (!node) return;
-    node.textContent = message;
-    node.classList.add("is-show");
+  function getSection(exp, letter) {
+    if (!exp) return null;
+    var L = String(letter || '').toUpperCase();
+    for (var i = 0; i < exp.sections.length; i++) {
+      if (String(exp.sections[i].letter).toUpperCase() === L) return exp.sections[i];
+    }
+    return null;
+  }
+
+  function lettersOf(exp) { return (exp.sections || []).map(function (s) { return s.letter; }); }
+
+  function slug(s) {
+    return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  }
+
+  function toolByName(name) {
+    var cats = allToolCategories();
+    var want = String(name || '').toLowerCase();
+    for (var i = 0; i < cats.length; i++) {
+      for (var j = 0; j < cats[i].items.length; j++) if (cats[i].items[j].name.toLowerCase() === want) return cats[i].items[j];
+    }
+    return null;
+  }
+
+  function setTxt(id, txt) {
+    var el = document.getElementById(id);
+    if (el && txt != null) el.textContent = txt;
+  }
+
+  /* wide (non-square) logos are fitted instead of cropped into a circle */
+  function fitLogos(root) {
+    $$('.brand-logo, .uni-logo, .id-head img', root || document).forEach(function (img) {
+      function apply() {
+        if (!img.naturalWidth) return;
+        var wide = Math.abs(img.naturalWidth / img.naturalHeight - 1) > 0.15;
+        img.classList.toggle('logo-wide', wide);
+      }
+      if (img.complete && img.naturalWidth) apply();
+      else if (!img.getAttribute('data-logofit')) {
+        img.setAttribute('data-logofit', '1');
+        img.addEventListener('load', apply);
+      }
+    });
+  }
+
+  var toastTimer = null;
+  function showToast(msg, type) {
+    var t = $('.toast');
+    if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); }
+    t.className = 'toast' + (type ? ' toast-' + type : '');
+    var icon = type === 'error' ? '⚠' : type === 'success' ? '✓' : '';
+    t.innerHTML = (icon ? '<span class="toast-ico">' + icon + '</span>' : '') + '<span>' + esc(msg) + '</span>';
+    t.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () {
-      node.classList.remove("is-show");
-    }, 2200);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
   }
 
-  const ICON = {
-    play: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5Z" fill="currentColor"/></svg>',
-    stop: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></svg>',
-    info: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r="1.1" fill="currentColor" stroke="none"/></svg>',
-    link: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M10 13.5a4 4 0 0 0 5.7 0l2.6-2.6a4 4 0 0 0-5.7-5.7l-1.3 1.3"/><path d="M14 10.5a4 4 0 0 0-5.7 0l-2.6 2.6a4 4 0 0 0 5.7 5.7l1.3-1.3"/></svg>',
-    arrowRight: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M13.2 5.4 11.8 6.8l4.2 4.2H4v2h12l-4.2 4.2 1.4 1.4L19.8 12 13.2 5.4Z" fill="currentColor"/></svg>',
-    arrowLeft: '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M10.8 18.6 12.2 17.2 8 13h16v-2H8l4.2-4.2-1.4-1.4L4.2 12l6.6 6.6Z" fill="currentColor"/></svg>',
-    search: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
-    close: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
-    sound: '<svg class="on" viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Zm12.5 3a4.5 4.5 0 0 0-2.2-3.9v7.8A4.5 4.5 0 0 0 16.5 12Zm-2.2-8.3v2.1a7 7 0 0 1 0 12.4v2.1a9 9 0 0 0 0-16.6Z"/></svg>',
-    soundOff: '<svg class="off" viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Zm17.3 1.3-1.4-1.4-2.3 2.3-2.3-2.3-1.4 1.4 2.3 2.3-2.3 2.3 1.4 1.4 2.3-2.3 2.3 2.3 1.4-1.4-2.3-2.3 2.3-2.3Z"/></svg>',
-    video: '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="5.5" width="13" height="13" rx="2.5"/><path d="m16 10.5 5.5-3.2v9.4L16 13.5v-3Z"/></svg>',
-    person: '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.4-3.8 4-5.7 7.5-5.7s6.1 1.9 7.5 5.7"/></svg>',
-    pencil: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
-    copy: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 5.5A2.5 2.5 0 0 0 12.5 3H6.5A3.5 3.5 0 0 0 3 6.5v6A2.5 2.5 0 0 0 5.5 15"/></svg>',
-    check: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 13 4.5 4.5L19 7"/></svg>',
-    download: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 19h14"/></svg>',
-    youtube: '<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M21.6 7.2c-.2-1.5-.9-2.3-2.4-2.5C17.2 4.4 14.8 4.4 12 4.4s-5.2 0-7.2.3c-1.5.2-2.2 1-2.4 2.5C2.2 9.2 2.2 10.4 2.2 12s0 2.8.2 4.8c.2 1.5.9 2.3 2.4 2.5 2 .3 4.4.3 7.2.3s5.2 0 7.2-.3c1.5-.2 2.2-1 2.4-2.5.2-2 .2-3.2.2-4.8s0-2.8-.2-4.8ZM10.1 14.9V9.1l5.1 2.9-5.1 2.9Z"/></svg>',
-    github: '<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.4-3.4-1.4-.4-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.4 1.1 3 .8.1-.7.3-1.1.6-1.4-2.2-.2-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7 0-.3-.4-1.3.1-2.7 0 0 .9-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.4 4.8-4.6 5 .3.3.7.9.7 1.9v2.8c0 .3.2.6.7.5A10 10 0 0 0 12 2Z"/></svg>',
-    linkedin: '<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5A2.5 2.5 0 1 0 5 8.5a2.5 2.5 0 0 0 0-5ZM3 9h4v12H3V9Zm7 0h3.8v1.71h.05c.53-1 1.83-2.06 3.76-2.06C21.4 8.65 22 11 22 14.02V21h-4v-6.2c0-1.48-.03-3.39-2.06-3.39-2.07 0-2.39 1.61-2.39 3.28V21h-4V9Z"/></svg>',
-    instagram: '<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23a3.7 3.7 0 0 1-.9 1.38c-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.7 3.7 0 0 1-1.38-.9 3.7 3.7 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23a3.7 3.7 0 0 1 .9-1.38c.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16Zm0 1.8c-3.15 0-3.5.01-4.74.07-.9.04-1.38.19-1.71.32-.43.17-.74.37-1.06.69-.32.32-.52.63-.69 1.06-.13.32-.28.8-.32 1.71-.06 1.24-.07 1.59-.07 4.74s.01 3.5.07 4.74c.04.9.19 1.38.32 1.71.17.43.37.74.69 1.06.32.32.63.52 1.06.69.32.13.8.28 1.71.32 1.24.06 1.59.07 4.74.07s3.5-.01 4.74-.07c.9-.04 1.38-.19 1.71-.32.43-.17.74-.37 1.06-.69.32-.32.52-.63.69-1.06.13-.32.28-.8.32-1.71.06-1.24.07-1.59.07-4.74s-.01-3.5-.07-4.74c-.04-.9-.19-1.38-.32-1.71a2.86 2.86 0 0 0-.69-1.06 2.86 2.86 0 0 0-1.06-.69c-.32-.13-.8-.28-1.71-.32-1.24-.06-1.59-.07-4.74-.07Zm0 3.07a4.98 4.98 0 1 1 0 9.95 4.98 4.98 0 0 1 0-9.95Zm0 1.8a3.18 3.18 0 1 0 0 6.36 3.18 3.18 0 0 0 0-6.36Zm5.17-3.07a1.16 1.16 0 1 1 0 2.33 1.16 1.16 0 0 1 0-2.33Z"/></svg>',
-    external: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8.5 8.5M18 14v5a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V7.5A1.5 1.5 0 0 1 5 6h5"/></svg>',
-    doc: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a1.8 1.8 0 0 0-1.8 1.8v14.4A1.8 1.8 0 0 0 7 21h10a1.8 1.8 0 0 0 1.8-1.8V7.8L14 3Z"/><path d="M13.8 3v5h5M8.6 12.6h6.8M8.6 16.4h4.8"/></svg>'
-  };
+  /* ---------------- social icons (student ID card) ---------------- */
+  var GITHUB_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.73.5.5 5.73.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.27-.01-1.16-.02-2.1-3.2.7-3.88-1.36-3.88-1.36-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.69 5.41-5.25 5.69.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5z"/></svg>';
+  var INSTAGRAM_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg>';
 
-  /* ---------------------------------------------------------------------
-     1. PYTHON SYNTAX HIGHLIGHTER  (offline, no external library)
-     --------------------------------------------------------------------- */
-  const PYTHON_RULES = new RegExp(
-    [
-      "(?<com>#[^\\n]*)",
-      "(?<tri>\"\"\"[\\s\\S]*?\"\"\"|'''[\\s\\S]*?''')",
-      "(?<str>[fFrRbB]{0,2}\"(?:\\\\.|[^\"\\\\])*\"|[fFrRbB]{0,2}'(?:\\\\.|[^'\\\\])*')",
-      "(?<dec>@[A-Za-z_][\\w.]*)",
-      "(?<mag>![A-Za-z_]\\w*)",
-      "(?<num>\\b0[xXbBoO][0-9a-fA-F_]+\\b|\\b\\d[\\d_]*\\.?[\\d_]*(?:[eE][+-]?\\d+)?\\b)",
-      "(?<kw>\\b(?:and|as|assert|async|await|break|case|class|continue|def|del|elif|else|except|False|finally|for|from|global|if|import|in|is|lambda|match|None|nonlocal|not|or|pass|raise|return|True|try|while|with|yield)\\b)",
-      "(?<bi>\\b(?:abs|all|any|bool|dict|enumerate|filter|float|format|frozenset|getattr|hasattr|input|int|isinstance|iter|len|list|map|max|min|next|open|print|range|repr|reversed|round|set|setattr|sorted|str|sum|tuple|type|zip|json|os|re|sys|requests|sqlite3|pd|np|plt|sns|requests|conn|cursor|fig|ax|db|df|text|ax0|ax1)\\b)",
-      "(?<fn>\\b[A-Za-z_]\\w*(?=\\s*\\())",
-      "(?<id>\\b[A-Za-z_]\\w*\\b)",
-      "(?<pun>[{}()\\[\\].,:;=+\\-*/%<>!&|^~$?]+)"
-    ].join("|"),
-    "gm"
-  );
+  /* ---------------- video helpers ---------------- */
+  var FILM_ICON = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#2b6a43" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="M7 4.5v15M17 4.5v15M2.5 9.5H7M2.5 14.5H7M17 9.5h4.5M17 14.5h4.5"/></svg>';
 
-  const TOKEN_CLASS = {
-    com: "tok-com", tri: "tok-tri", str: "tok-str", dec: "tok-dec",
-    mag: "tok-mag", num: "tok-num", kw: "tok-kw", bi: "tok-bi",
-    fn: "tok-fn", id: "tok-id", pun: "tok-pun"
-  };
+  function missingVideoHTML(path) {
+    return '<div class="video-placeholder">' +
+      '<span class="vp-icon">' + FILM_ICON + '</span>' +
+      '<b>Recording not found</b>' +
+      '<p>Drop the file into <code>assets/video/</code>, then check its path in <code>assets/js/data.js</code>.</p>' +
+      '<p>Expected file: <code>' + esc(path || 'not set') + '</code></p>' +
+      '</div>';
+  }
+
+  function mountHoverVideo(host, src) {
+    if (!host) return;
+    if (!src) { host.innerHTML = missingVideoHTML(''); return; }
+
+    host.innerHTML =
+      '<video class="hover-video" playsinline muted preload="metadata" src="' + esc(src) + '"></video>' +
+      '<span class="vid-hint"><span class="vid-dot"></span>Hover to preview · ' + PREVIEW_SECONDS + ' s</span>';
+
+    var v = $('video', host);
+    var hint = $('.vid-hint', host);
+    if (!v) return;
+
+    v.addEventListener('error', function () { host.innerHTML = missingVideoHTML(src); });
+
+    var canHover = !(window.matchMedia && window.matchMedia('(hover: none)').matches);
+
+    if (!canHover) {
+      v.setAttribute('controls', '');
+      if (hint) hint.textContent = 'Tap to play';
+      return;
+    }
+
+    function play() {
+      if (v.currentTime >= PREVIEW_SECONDS - 0.25) v.currentTime = 0;
+      var p = v.play();
+      if (p && p.catch) p.catch(function () {});
+      host.classList.add('playing');
+    }
+    function reset() {
+      v.pause(); v.currentTime = 0; host.classList.remove('playing');
+    }
+
+    host.addEventListener('mouseenter', play);
+    host.addEventListener('mouseleave', reset);
+    v.addEventListener('timeupdate', function () {
+      if (v.currentTime >= PREVIEW_SECONDS) { v.pause(); v.currentTime = PREVIEW_SECONDS; }
+    });
+    v.addEventListener('ended', function () { v.currentTime = 0; });
+  }
+
+  function mountVideo(host, src) {
+    if (!host) return;
+    if (!src) { host.innerHTML = missingVideoHTML(''); return; }
+    host.innerHTML = '<video class="hover-video" controls playsinline preload="metadata" src="' + esc(src) + '"></video>';
+    var v = $('video', host);
+    if (v) v.addEventListener('error', function () { host.innerHTML = missingVideoHTML(src); });
+  }
+
+  /* ---------------- python syntax highlighting ---------------- */
+  var KEYWORDS = {};
+  ('False None True and as assert async await break class continue def del elif else except finally ' +
+    'for from global if import in is lambda nonlocal not or pass raise return try while with yield match case').split(' ')
+    .forEach(function (k) { KEYWORDS[k] = true; });
+
+  var BUILTINS = {};
+  ('print len range int float str bool list dict set tuple type input open sum min max abs round sorted ' +
+    'enumerate zip map filter isinstance super repr bytes bytearray vars id hex oct bin ord chr ' +
+    'any all iter next slice format property staticmethod classmethod Exception ValueError ' +
+    'TypeError KeyError RuntimeError').split(' ')
+    .forEach(function (k) { BUILTINS[k] = true; });
+
+  var TOKEN_RE =
+    /(#[^\n]*)|("""[\s\S]*?"""|'''[\s\S]*?'''|[rbfuRBFU]{0,2}"(?:\\.|[^"\\])*"|[rbfuRBFU]{0,2}'(?:\\.|[^'\\])*')|(@[A-Za-z_][\w.]*)|\b(\d+\.?\d*(?:[eE][+-]?\d+)?)\b|([A-Za-z_]\w*)|([+\-*/%=<>!&|^~]+)/g;
 
   function highlightPython(code) {
-    const source = String(code == null ? "" : code);
-    let out = "";
-    let cursor = 0;
-    let match;
-
-    PYTHON_RULES.lastIndex = 0;
-    while ((match = PYTHON_RULES.exec(source)) !== null) {
-      if (match[0] === "") { PYTHON_RULES.lastIndex++; continue; }
-      if (match.index > cursor) {
-        out += esc(source.slice(cursor, match.index));
-      }
-      const kind = Object.keys(match.groups).find(function (k) {
-        return match.groups[k] !== undefined;
-      });
-      out += '<span class="' + (TOKEN_CLASS[kind] || "tok-id") + '">' + esc(match[0]) + "</span>";
-      cursor = match.index + match[0].length;
+    var out = '', last = 0, m;
+    TOKEN_RE.lastIndex = 0;
+    while ((m = TOKEN_RE.exec(code)) !== null) {
+      out += esc(code.slice(last, m.index));
+      if (m[1] !== undefined) out += '<span class="tk-com">' + esc(m[1]) + '</span>';
+      else if (m[2] !== undefined) out += '<span class="tk-str">' + esc(m[2]) + '</span>';
+      else if (m[3] !== undefined) out += '<span class="tk-dec">' + esc(m[3]) + '</span>';
+      else if (m[4] !== undefined) out += '<span class="tk-num">' + esc(m[4]) + '</span>';
+      else if (m[5] !== undefined) {
+        var w = m[5];
+        if (KEYWORDS[w]) out += '<span class="tk-kw">' + esc(w) + '</span>';
+        else if (/^\s*\(/.test(code.slice(TOKEN_RE.lastIndex))) out += '<span class="tk-fn">' + esc(w) + '</span>';
+        else if (BUILTINS[w]) out += '<span class="tk-bi">' + esc(w) + '</span>';
+        else out += esc(w);
+      } else if (m[6] !== undefined) out += '<span class="tk-op">' + esc(m[6]) + '</span>';
+      last = TOKEN_RE.lastIndex;
     }
-    if (cursor < source.length) out += esc(source.slice(cursor));
+    out += esc(code.slice(last));
     return out;
   }
 
-  /* ---------------------------------------------------------------------
-     1b. STUDENT CARD EDITOR  (edit form + localStorage persistence)
-     --------------------------------------------------------------------- */
-  const CARD_STORE_KEY = "dslab.student-card.v1";
-  const CARD_DEFAULTS = {
-    student: JSON.parse(JSON.stringify(student)),
-    labMeta: {
-      subjectCode: labMeta.subjectCode,
-      academicYear: labMeta.academicYear,
-      department: labMeta.department
-    },
-    social: JSON.parse(JSON.stringify(social))
-  };
-
-  /* Every editable field of the card, in form order. `group` says which
-     data.js object owns the value; `req` / `min` / `max` / `rx` drive
-     validation. These are the only keys that are ever written to storage. */
-  const CARD_FIELDS = [
-    { key: "name", label: "Student Name", group: "student", req: true, min: 2, max: 80 },
-    { key: "idNumber", label: "Student ID / Roll Number", group: "student", req: true, max: 32,
-      rx: /^[A-Za-z0-9][A-Za-z0-9\-/. ]*$/, rxMsg: "Use letters, numbers and - / . only." },
-    { key: "section", label: "Section", group: "student", req: true, max: 40 },
-    { key: "department", label: "Branch / Course", group: "labMeta", req: true, max: 100 },
-    { key: "subjectCode", label: "Subject Code", group: "labMeta", req: true, max: 40,
-      rx: /^[A-Za-z0-9][A-Za-z0-9\-/. ]*$/, rxMsg: "Use letters, numbers and - / . only." },
-    { key: "academicYear", label: "Academic Year", group: "labMeta", req: true, max: 30,
-      rx: /^\d{4}\s*[-\u2013\u2014/]\s*\d{2,4}$/, rxMsg: "Use a range like 2025 - 2026." },
-    { key: "faculty", label: "Faculty", group: "student", req: true, max: 80 },
-    { key: "profession", label: "Profession", group: "student", req: true, max: 80 },
-    { key: "photo", label: "Photo path / URL", group: "student", req: false, max: 300,
-      rx: /^(?:https?:\/\/|assets\/|\.?\.?\/)[^\s]+\.(?:png|jpe?g|webp|gif|avif)$/i,
-      rxMsg: "Use an image path or URL ending in .jpg, .png, .webp or .gif.",
-      hint: "Optional. Leave empty to use the initials placeholder." },
-    { key: "email", label: "Email", group: "student", req: false, max: 120,
-      rx: /^(?:$|[^\s@]+@[^\s@]+\.[^\s@]{2,})/, rxMsg: "Enter a valid email address." },
-    { key: "phone", label: "Phone", group: "student", req: false, max: 24 },
-    { key: "githubUrl", label: "GitHub URL", group: "social", req: false, max: 200,
-      rx: /^(?:$|https?:\/\/\S+)/i, rxMsg: "Use a full URL, for example https://github.com/username" },
-    { key: "linkedinUrl", label: "LinkedIn URL", group: "social", req: false, max: 200,
-      rx: /^(?:$|https?:\/\/\S+)/i, rxMsg: "Use a full URL, for example https://www.linkedin.com/in/username" },
-    { key: "instagramUrl", label: "Instagram URL", group: "social", req: false, max: 200,
-      rx: /^(?:$|https?:\/\/\S+)/i, rxMsg: "Use a full URL, for example https://www.instagram.com/username" }
-  ];
-
-  /* ---- storage ---- */
-  function readCardStore() {
-    try {
-      const raw = localStorage.getItem(CARD_STORE_KEY);
-      if (!raw) return null;
-      const data = JSON.parse(raw);
-      return data && typeof data === "object" ? data : null;
-    } catch (e) {
-      return null;
+  function copyText(text, btn) {
+    function done() {
+      if (!btn) { showToast('Code copied'); return; }
+      var old = btn.textContent;
+      btn.classList.add('done');
+      btn.textContent = 'Copied!';
+      setTimeout(function () { btn.classList.remove('done'); btn.textContent = old; }, 1800);
+      showToast('Code copied to clipboard');
     }
-  }
-
-  function applyCardData(data) {
-    if (!data) return;
-    CARD_FIELDS.forEach(function (f) {
-      const src = f.group === "student" ? data.student
-                : f.group === "labMeta" ? data.labMeta
-                : data.social;
-      if (src && typeof src[f.key] === "string") {
-        if (f.group === "student") student[f.key] = src[f.key];
-        else if (f.group === "labMeta") labMeta[f.key] = src[f.key];
-        else social[f.key] = src[f.key];
-      }
-    });
-  }
-
-  function restoreStudentCard() {
-    applyCardData(readCardStore());
-  }
-
-  function writeCardStore() {
-    const data = { v: 1, student: {}, labMeta: {}, social: {} };
-    CARD_FIELDS.forEach(function (f) {
-      if (f.group === "student") data.student[f.key] = student[f.key];
-      else if (f.group === "labMeta") data.labMeta[f.key] = labMeta[f.key];
-      else data.social[f.key] = social[f.key];
-    });
-    try {
-      localStorage.setItem(CARD_STORE_KEY, JSON.stringify(data));
-      return true;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  function clearCardStore() {
-    try { localStorage.removeItem(CARD_STORE_KEY); } catch (e) { /* ignore */ }
-  }
-
-  /* ---- re-render only what the model change affects ---- */
-  function refreshStudentCardUI() {
-    const card = document.getElementById("studentCard");
-    if (card) {
-      const holder = document.createElement("div");
-      holder.innerHTML = studentCardHtml();
-      const fresh = holder.firstElementChild;
-      if (fresh && card.parentNode) card.parentNode.replaceChild(fresh, card);
-    }
-    const codeNode = $(".univ-card__code b");
-    if (codeNode) codeNode.textContent = labMeta.subjectCode;
-    paintBranding();
-    paintSocial();
-  }
-
-  /* ---- modal ---- */
-  let cardModal = null;
-  let cardModalTrigger = null;
-
-  function cardFieldHtml(f) {
-    const id = "cf-" + f.key;
-    return (
-      '<div class="fld">' +
-        '<label class="fld__label" for="' + id + '">' + esc(f.label) +
-          (f.req ? ' <span class="fld__req" aria-hidden="true">*</span>' : "") +
-        "</label>" +
-        '<input class="fld__input" id="' + id + '" name="' + f.key + '" type="text"' +
-          ' maxlength="' + f.max + '" autocomplete="off" spellcheck="false"' +
-          ' aria-describedby="' + id + '-err">' +
-        (f.hint ? '<p class="fld__hint">' + esc(f.hint) + "</p>" : "") +
-        '<p class="fld__err" id="' + id + '-err" role="alert"></p>' +
-      "</div>"
-    );
-  }
-
-  function ensureCardModal() {
-    if (cardModal) return cardModal;
-    const wrap = document.createElement("div");
-    wrap.className = "cm";
-    wrap.id = "cardModal";
-    wrap.hidden = true;
-    wrap.innerHTML =
-      '<div class="cm__backdrop" data-cm-close></div>' +
-      '<div class="cm__panel" role="dialog" aria-modal="true" aria-labelledby="cmTitle">' +
-        '<div class="cm__head">' +
-          "<div>" +
-            '<h3 class="cm__title" id="cmTitle">Edit Student Card</h3>' +
-            '<p class="cm__sub">Saved in this browser, so the changes stay after you close the site.</p>' +
-          "</div>" +
-          '<button class="cm__x" type="button" aria-label="Close" data-cm-close>' + ICON.close + "</button>" +
-        "</div>" +
-        '<form class="cm__form" id="cardEditForm" novalidate>' +
-          '<div class="cm__grid">' + CARD_FIELDS.map(cardFieldHtml).join("") + "</div>" +
-          '<div class="cm__actions">' +
-            '<button class="btn btn--sm btn--ghost cm__reset" id="cardResetBtn" type="button">Reset / Restore Default</button>' +
-            '<span class="cm__gap"></span>' +
-            '<button class="btn btn--sm" type="button" data-cm-close>Cancel</button>' +
-            '<button class="btn btn--sm btn--primary" type="submit">Save</button>' +
-          "</div>" +
-        "</form>" +
-      "</div>";
-    document.body.appendChild(wrap);
-    cardModal = wrap;
-
-    wrap.addEventListener("click", function (event) {
-      if (event.target.closest("[data-cm-close]")) closeCardEditor();
-    });
-    $("#cardEditForm", wrap).addEventListener("submit", function (event) {
-      event.preventDefault();
-      saveCardEditor();
-    });
-    $("#cardResetBtn", wrap).addEventListener("click", resetStudentCard);
-    wrap.addEventListener("input", function (event) {
-      if (event.target.classList && event.target.classList.contains("fld__input")) {
-        clearFieldError(event.target);
-      }
-    });
-    document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" && cardModal && !cardModal.hidden) closeCardEditor();
-    });
-    return wrap;
-  }
-
-  function fillCardForm() {
-    CARD_FIELDS.forEach(function (f) {
-      const input = $("#cf-" + f.key, cardModal);
-      if (!input) return;
-      input.value = String((f.group === "student" ? student[f.key]
-                         : f.group === "labMeta" ? labMeta[f.key]
-                         : social[f.key]) || "");
-      clearFieldError(input);
-    });
-  }
-
-  function showFieldError(input, message) {
-    input.classList.add("is-invalid");
-    input.setAttribute("aria-invalid", "true");
-    const err = document.getElementById(input.id + "-err");
-    if (err) err.textContent = message;
-  }
-
-  function clearFieldError(input) {
-    input.classList.remove("is-invalid");
-    input.removeAttribute("aria-invalid");
-    const err = document.getElementById(input.id + "-err");
-    if (err) err.textContent = "";
-  }
-
-  function fieldError(f, raw) {
-    const value = String(raw == null ? "" : raw).trim();
-    if (f.req && !value) return f.label + " is required.";
-    if (!value) return "";
-    if (f.min && value.length < f.min) return f.label + " must be at least " + f.min + " characters.";
-    if (f.max && value.length > f.max) return f.label + " must be " + f.max + " characters or fewer.";
-    if (f.rx && !f.rx.test(value)) return f.rxMsg || (f.label + " is not valid.");
-    return "";
-  }
-
-  function saveCardEditor() {
-    const values = {};
-    let firstBad = null;
-    CARD_FIELDS.forEach(function (f) {
-      const input = $("#cf-" + f.key, cardModal);
-      if (!input) return;
-      const value = input.value.trim();
-      const message = fieldError(f, value);
-      if (message) {
-        showFieldError(input, message);
-        if (!firstBad) firstBad = input;
-      } else {
-        clearFieldError(input);
-      }
-      values[f.key] = value;
-    });
-    if (firstBad) {
-      firstBad.focus();
-      firstBad.scrollIntoView({ block: "nearest" });
-      return;
-    }
-
-    CARD_FIELDS.forEach(function (f) {
-      if (f.group === "student") student[f.key] = values[f.key];
-      else if (f.group === "labMeta") labMeta[f.key] = values[f.key];
-      else social[f.key] = values[f.key];
-    });
-    const stored = writeCardStore();
-    refreshStudentCardUI();
-    closeCardEditor();
-    toast(stored ? "Student card updated" : "Card updated - browser storage is unavailable, changes last for this session only");
-  }
-
-  function resetStudentCard() {
-    CARD_FIELDS.forEach(function (f) {
-      if (f.group === "student") student[f.key] = CARD_DEFAULTS.student[f.key];
-      else if (f.group === "labMeta") labMeta[f.key] = CARD_DEFAULTS.labMeta[f.key];
-      else social[f.key] = CARD_DEFAULTS.social[f.key];
-    });
-    clearCardStore();
-    fillCardForm();
-    refreshStudentCardUI();
-    toast("Student card restored to the default details");
-  }
-
-  function openCardEditor(trigger) {
-    ensureCardModal();
-    cardModalTrigger = trigger || document.activeElement;
-    fillCardForm();
-    cardModal.hidden = false;
-    document.body.classList.add("cm-open");
-    const first = $("#cf-name", cardModal);
-    if (first) first.focus();
-  }
-
-  function closeCardEditor() {
-    if (!cardModal || cardModal.hidden) return;
-    cardModal.hidden = true;
-    document.body.classList.remove("cm-open");
-    const fresh = document.getElementById("editCardBtn");
-    if (fresh) fresh.focus();
-    else if (cardModalTrigger && document.contains(cardModalTrigger)) cardModalTrigger.focus();
-    cardModalTrigger = null;
-  }
-
-  /* ---------------------------------------------------------------------
-     1c. EXPERIMENT STORE  (built-in defaults + visitor changes)
-     ---------------------------------------------------------------------
-     data.js keeps the five built-in experiments exactly as written. Every
-     change made through the Add / Edit / Delete dialogs is saved separately
-     in localStorage and replayed over those defaults on the next load, so
-     the original list can always be restored. Experiments added by the
-     visitor are stored whole under `created`. */
-  const EXP_STORE_KEY = "dslab.experiments.v1";
-  const DEFAULT_EXPERIMENTS = JSON.parse(JSON.stringify(experiments));
-
-  /* module number -> built-in experiment ids, captured once from data.js */
-  const DEFAULT_MODULE_MAP = {};
-  modules.forEach(function (m) {
-    DEFAULT_MODULE_MAP[String(m.number)] = (m.experiments || []).map(String);
-  });
-
-  function expKey(id) { return String(id == null ? "" : id).trim(); }
-
-  function readExpStore() {
-    try {
-      const raw = localStorage.getItem(EXP_STORE_KEY);
-      if (!raw) return null;
-      const data = JSON.parse(raw);
-      return data && typeof data === "object" ? data : null;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  function writeExpStore(data) {
-    try {
-      localStorage.setItem(EXP_STORE_KEY, JSON.stringify(data));
-      return true;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  function expStore() {
-    const store = readExpStore() || {};
-    store.edits = store.edits && typeof store.edits === "object" ? store.edits : {};
-    store.created = store.created && typeof store.created === "object" ? store.created : {};
-    store.deleted = Array.isArray(store.deleted) ? store.deleted : [];
-    return store;
-  }
-
-  /* Numeric ids sort first, in number order; anything non-numeric stays
-     alphabetical at the end, so the catalogue never jumps around. */
-  function compareExperiments(a, b) {
-    const na = Number(a.id);
-    const nb = Number(b.id);
-    const an = expKey(a.id) !== "" && !isNaN(na);
-    const bn = expKey(b.id) !== "" && !isNaN(nb);
-    if (an && bn) return na - nb;
-    if (an) return -1;
-    if (bn) return 1;
-    return expKey(a.id).localeCompare(expKey(b.id));
-  }
-
-  /* Rebuild the live `experiments` array in place: defaults, then saved
-     edits, then added experiments, minus anything deleted, in id order.
-     Mutating the array (instead of reassigning) keeps every reference the
-     router and the views already hold valid. */
-  function rebuildExperiments() {
-    const store = expStore();
-    const list = [];
-
-    DEFAULT_EXPERIMENTS.forEach(function (base) {
-      const key = expKey(base.id);
-      if (store.deleted.indexOf(key) !== -1) return;
-      const copy = JSON.parse(JSON.stringify(base));
-      if (store.edits[key]) Object.assign(copy, store.edits[key]);
-      list.push(copy);
-    });
-
-    Object.keys(store.created).forEach(function (key) {
-      if (store.deleted.indexOf(key) !== -1) return;
-      list.push(JSON.parse(JSON.stringify(store.created[key])));
-    });
-
-    list.sort(compareExperiments);
-    experiments.length = 0;
-    list.forEach(function (experiment) {
-      delete experiment.__hay; /* the search index is rebuilt on demand */
-      experiments.push(experiment);
-    });
-  }
-
-  function isBuiltIn(id) {
-    return DEFAULT_EXPERIMENTS.some(function (e) { return expKey(e.id) === expKey(id); });
-  }
-
-  function isIdTaken(id, exceptId) {
-    return experiments.some(function (e) {
-      if (expKey(e.id) !== expKey(id)) return false;
-      return exceptId == null || expKey(e.id) !== expKey(exceptId);
-    });
-  }
-
-  /* Built-ins are recorded as edits, added experiments as creations. */
-  function persistExperiment(record) {
-    const store = expStore();
-    const key = expKey(record.id);
-    if (isBuiltIn(key)) store.edits[key] = record;
-    else store.created[key] = record;
-    const stored = writeExpStore(store);
-    rebuildExperiments();
-    return stored;
-  }
-
-  function removeExperiment(id) {
-    const store = expStore();
-    const key = expKey(id);
-    if (isBuiltIn(key)) {
-      if (store.deleted.indexOf(key) === -1) store.deleted.push(key);
-      delete store.edits[key];
-    } else {
-      delete store.created[key];
-      delete store.edits[key];
-    }
-    const stored = writeExpStore(store);
-    rebuildExperiments();
-    return stored;
-  }
-
-  /* Puts the built-in experiments back exactly as data.js defines them.
-     Experiments the visitor added are kept - they are not defaults. */
-  function restoreDefaultExperiments() {
-    const store = expStore();
-    store.edits = {};
-    store.deleted = [];
-    const stored = writeExpStore(store);
-    rebuildExperiments();
-    return stored;
-  }
-
-  /* ---- module / tools mapping -----------------------------------------
-     A built-in experiment belongs to whichever module lists it in data.js;
-     an experiment added through the form carries its own `module` value. */
-  function effectiveModule(experiment) {
-    const own = experiment.module;
-    if (own !== undefined && own !== null && String(own).trim() !== "") return String(own).trim();
-    const key = expKey(experiment.id);
-    const found = Object.keys(DEFAULT_MODULE_MAP).filter(function (num) {
-      return DEFAULT_MODULE_MAP[num].indexOf(key) !== -1;
-    });
-    return found[0] || "";
-  }
-
-  function moduleExperiments(moduleDef) {
-    const num = String(moduleDef.number);
-    return experiments.filter(function (e) { return effectiveModule(e) === num; });
-  }
-
-  function toolKey(value) {
-    return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-  }
-
-  /* Matches a tool against both the ids data.js lists and the `tools`
-     names an experiment carries, so an experiment added with
-     "Seaborn" shows up under the Seaborn card. */
-  function toolExperiments(toolDef) {
-    const want = toolKey(toolDef.name);
-    return experiments.filter(function (experiment) {
-      const listed = (toolDef.experiments || []).some(function (id) {
-        return expKey(id) === expKey(experiment.id);
-      });
-      if (listed) return true;
-      return (experiment.tools || []).some(function (name) {
-        const got = toolKey(name);
-        if (!got || !want) return false;
-        if (got === want) return true;
-        if (got.length < 3 || want.length < 3) return false;
-        return got.indexOf(want) !== -1 || want.indexOf(got) !== -1;
-      });
-    });
-  }
-
-  /* Chips for the module and tools of an experiment, shown on the detail
-     pages whenever either is known. */
-  function experimentTagsHtml(experiment) {
-    const chips = [];
-    const mod = effectiveModule(experiment);
-    if (mod) chips.push('<span class="chip chip--gold">Module ' + esc(mod) + "</span>");
-    (experiment.tools || []).forEach(function (name) {
-      chips.push('<span class="chip">' + esc(String(name)) + "</span>");
-    });
-    return chips.length ? '<div class="meta-row">' + chips.join("") + "</div>" : "";
-  }
-
-  /* The folder the experiment lives in on this computer. A browser cannot
-     open a local path, so it is shown as a reference only. */
-  function sourceRefHtml(experiment) {
-    const path = String(experiment.sourcePath || "").trim();
-    if (!path) return "";
-    const files = (experiment.sourceFiles || []).map(function (file) {
-      return '<span class="chip">' + esc(String(file)) + "</span>";
-    }).join("");
-    return (
-      '<div class="source-ref">' +
-        '<span class="source-ref__label">Source folder</span>' +
-        '<code class="source-ref__path">' + esc(path) + "</code>" +
-        (files ? '<div class="source-ref__files">' + files + "</div>" : "") +
-        '<span class="source-ref__note">Local path on this computer - open it from the file explorer.</span>' +
-      "</div>"
-    );
-  }
-
-  /* ---- small confirm dialog (delete / restore prompts) ----------------- */
-  let confirmModal = null;
-  let confirmResolve = null;
-
-  function closeConfirm(ok) {
-    if (!confirmModal || confirmModal.hidden) return;
-    confirmModal.hidden = true;
-    document.body.classList.remove("cm-open");
-    const resolve = confirmResolve;
-    confirmResolve = null;
-    if (resolve) resolve(ok);
-  }
-
-  function confirmDialog(options) {
-    return new Promise(function (resolve) {
-      if (!confirmModal) {
-        const wrap = document.createElement("div");
-        wrap.className = "cm";
-        wrap.id = "confirmModal";
-        wrap.hidden = true;
-        wrap.innerHTML =
-          '<div class="cm__backdrop" data-confirm="cancel"></div>' +
-          '<div class="cm__panel cm__panel--sm" role="alertdialog" aria-modal="true" ' +
-            'aria-labelledby="confirmTitle" aria-describedby="confirmMsg">' +
-            '<div class="cm__head">' +
-              '<div><h3 class="cm__title" id="confirmTitle"></h3></div>' +
-              '<button class="cm__x" type="button" data-confirm="cancel" aria-label="Close">' + ICON.close + "</button>" +
-            "</div>" +
-            '<div class="cm__body"><p class="cm__msg" id="confirmMsg"></p></div>' +
-            '<div class="cm__actions">' +
-              '<span class="cm__gap"></span>' +
-              '<button class="btn btn--sm" type="button" data-confirm="cancel">Cancel</button>' +
-              '<button class="btn btn--sm" type="button" data-confirm="ok" id="confirmOk"></button>' +
-            "</div>" +
-          "</div>";
-        document.body.appendChild(wrap);
-        confirmModal = wrap;
-
-        wrap.addEventListener("click", function (event) {
-          const action = event.target.closest("[data-confirm]");
-          if (action) closeConfirm(action.getAttribute("data-confirm") === "ok");
-        });
-        document.addEventListener("keydown", function (event) {
-          if (event.key === "Escape" && confirmModal && !confirmModal.hidden) closeConfirm(false);
-        });
-      }
-
-      $("#confirmTitle", confirmModal).textContent = options.title || "Are you sure?";
-      $("#confirmMsg", confirmModal).textContent = options.message || "";
-      const ok = $("#confirmOk", confirmModal);
-      ok.textContent = options.okLabel || "Confirm";
-      ok.classList.toggle("btn--danger", !!options.danger);
-      ok.classList.toggle("btn--primary", !options.danger);
-
-      confirmResolve = resolve;
-      confirmModal.hidden = false;
-      document.body.classList.add("cm-open");
-      const cancel = $('[data-confirm="cancel"].btn', confirmModal);
-      if (cancel) cancel.focus();
-    });
-  }
-
-  /* ---- Add / Edit experiment form ------------------------------------- */
-  const EXP_FIELDS = [
-    { key: "id", label: "Experiment ID", req: true, max: 12,
-      rx: /^[A-Za-z0-9][A-Za-z0-9\-/. ]*$/, rxMsg: "Use letters, numbers and - / . only.",
-      hint: "Number or short code used in the address bar, for example 6." },
-    { key: "name", label: "Experiment Title", req: true, min: 3, max: 120, wide: true },
-    { key: "tagline", label: "Card line (short description)", req: false, max: 160, wide: true,
-      hint: "One line shown under the title on the experiment card." },
-    { key: "module", label: "Module", type: "module", req: false,
-      hint: "Which syllabus module this experiment belongs to." },
-    { key: "tools", label: "Tools / libraries used", req: false, max: 200,
-      hint: "Comma separated, for example pandas, Matplotlib." },
-    { key: "video", label: "Video path or URL", req: false, max: 300, wide: true,
-      hint: "A file such as assets/videos/exp6-preview.mp4, or a YouTube link. Optional." },
-    { key: "sourcePath", label: "Experiment folder / file path", req: false, max: 300, wide: true,
-      hint: "Where the notebook lives on this computer, for example C:\\Users\\you\\Exp6. Shown as a reference." },
-    { key: "objective", label: "Objective", type: "area", req: false, max: 600, wide: true,
-      hint: "What the experiment sets out to show." },
-    { key: "summary", label: "Description", type: "area", req: false, max: 4000, wide: true },
-    { key: "output", label: "Output / Result", type: "area", req: false, max: 2000, wide: true },
-    { key: "code", label: "Python code (Part A)", type: "code", req: false, max: 20000, wide: true,
-      hint: "Runs on the Code Run page and downloads as the part A .py file." }
-  ];
-
-  let expModal = null;
-  let expModalTrigger = null;
-  let expModalMode = "add";      /* "add" or "edit" */
-  let expModalOriginalId = null; /* id of the experiment being edited */
-
-  function expFieldHtml(f) {
-    const id = "ef-" + f.key;
-    const label =
-      '<label class="fld__label" for="' + id + '">' + esc(f.label) +
-        (f.req ? ' <span class="fld__req" aria-hidden="true">*</span>' : "") +
-      "</label>";
-    const described = ' aria-describedby="' + id + '-err"';
-
-    let control;
-    if (f.type === "area") {
-      control = '<textarea class="fld__input fld__input--area" id="' + id + '" name="' + f.key +
-        '" maxlength="' + f.max + '"' + described + "></textarea>";
-    } else if (f.type === "code") {
-      control = '<textarea class="fld__input fld__input--code" id="' + id + '" name="' + f.key +
-        '" maxlength="' + f.max + '" spellcheck="false"' + described + "></textarea>";
-    } else if (f.type === "module") {
-      const options = ['<option value="">Automatic (from the syllabus)</option>'].concat(
-        modules.map(function (m) {
-          return '<option value="' + esc(String(m.number)) + '">Module ' +
-            esc(String(m.number)) + " - " + esc(m.title) + "</option>";
-        })
-      ).join("");
-      control = '<select class="fld__input" id="' + id + '" name="' + f.key + '"' + described + ">" +
-        options + "</select>";
-    } else {
-      control = '<input class="fld__input" id="' + id + '" name="' + f.key + '" type="text"' +
-        ' maxlength="' + f.max + '" autocomplete="off" spellcheck="false"' + described + ">";
-    }
-
-    return (
-      '<div class="fld' + (f.wide ? " fld--wide" : "") + '">' +
-        label + control +
-        (f.hint ? '<p class="fld__hint">' + esc(f.hint) + "</p>" : "") +
-        '<p class="fld__err" id="' + id + '-err" role="alert"></p>' +
-      "</div>"
-    );
-  }
-
-  function ensureExpModal() {
-    if (expModal) return expModal;
-    const wrap = document.createElement("div");
-    wrap.className = "cm";
-    wrap.id = "expModal";
-    wrap.hidden = true;
-    wrap.innerHTML =
-      '<div class="cm__backdrop" data-exp-close></div>' +
-      '<div class="cm__panel" role="dialog" aria-modal="true" aria-labelledby="efTitle">' +
-        '<div class="cm__head">' +
-          "<div>" +
-            '<h3 class="cm__title" id="efTitle">Add Experiment</h3>' +
-            '<p class="cm__sub" id="efSub">Saved in this browser - assets/js/data.js is never changed.</p>' +
-          "</div>" +
-          '<button class="cm__x" type="button" aria-label="Close" data-exp-close>' + ICON.close + "</button>" +
-        "</div>" +
-        '<form class="cm__form" id="expEditForm" novalidate>' +
-          '<div class="cm__grid">' + EXP_FIELDS.map(expFieldHtml).join("") + "</div>" +
-          '<div class="cm__actions">' +
-            '<span class="cm__gap"></span>' +
-            '<button class="btn btn--sm" type="button" data-exp-close>Cancel</button>' +
-            '<button class="btn btn--sm btn--primary" type="submit">Save Experiment</button>' +
-          "</div>" +
-        "</form>" +
-      "</div>";
-    document.body.appendChild(wrap);
-    expModal = wrap;
-
-    wrap.addEventListener("click", function (event) {
-      if (event.target.closest("[data-exp-close]")) closeExpEditor();
-    });
-    $("#expEditForm", wrap).addEventListener("submit", function (event) {
-      event.preventDefault();
-      saveExpEditor();
-    });
-    wrap.addEventListener("input", function (event) {
-      if (event.target.classList && event.target.classList.contains("fld__input")) {
-        clearFieldError(event.target);
-      }
-    });
-    document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" && expModal && !expModal.hidden) closeExpEditor();
-    });
-    return wrap;
-  }
-
-  function fillExpForm(experiment) {
-    const isNew = !experiment;
-    EXP_FIELDS.forEach(function (f) {
-      const input = $("#ef-" + f.key, expModal);
-      if (!input) return;
-
-      let value = "";
-      if (f.key === "code") {
-        value = isNew ? "" : String((experiment.sections[0] || {}).code || "");
-      } else if (f.key === "video") {
-        value = isNew ? "" : String(experiment.previewVideo || experiment.youtubeVideo || "");
-      } else if (f.key === "tools") {
-        value = isNew ? "" : (experiment.tools || []).join(", ");
-      } else if (f.key === "module") {
-        value = isNew ? "" : effectiveModule(experiment);
-      } else {
-        value = isNew ? "" : String(experiment[f.key] == null ? "" : experiment[f.key]);
-      }
-
-      input.value = value;
-      clearFieldError(input);
-    });
-
-    /* The id is editable only while adding - it is the key every link and
-       every saved change is built from, so editing it would orphan them. */
-    const idInput = $("#ef-id", expModal);
-    if (idInput) idInput.readOnly = !isNew;
-  }
-
-  function openExpEditor(experiment, trigger) {
-    ensureExpModal();
-    expModalMode = experiment ? "edit" : "add";
-    expModalOriginalId = experiment ? expKey(experiment.id) : null;
-    expModalTrigger = trigger || document.activeElement;
-
-    $("#efTitle", expModal).textContent = experiment
-      ? "Edit Experiment " + experiment.id
-      : "Add Experiment";
-    $("#efSub", expModal).textContent = experiment
-      ? "Changes are stored in this browser only; assets/js/data.js stays untouched."
-      : "Saved in this browser - assets/js/data.js is never changed.";
-
-    fillExpForm(experiment);
-    expModal.hidden = false;
-    document.body.classList.add("cm-open");
-
-    const focusTarget = experiment ? $("#ef-name", expModal) : $("#ef-id", expModal);
-    if (focusTarget) focusTarget.focus();
-  }
-
-  function closeExpEditor() {
-    if (!expModal || expModal.hidden) return;
-    expModal.hidden = true;
-    document.body.classList.remove("cm-open");
-    if (expModalTrigger && document.contains(expModalTrigger)) expModalTrigger.focus();
-    expModalTrigger = null;
-  }
-
-  function readExpForm() {
-    const values = {};
-    EXP_FIELDS.forEach(function (f) {
-      const input = $("#ef-" + f.key, expModal);
-      if (input) values[f.key] = input.value.trim();
-    });
-    return values;
-  }
-
-  function saveExpEditor() {
-    const mode = expModalMode;
-    const originalId = expModalOriginalId;
-    const values = readExpForm();
-    let firstBad = null;
-
-    EXP_FIELDS.forEach(function (f) {
-      const input = $("#ef-" + f.key, expModal);
-      if (!input) return;
-      let message = fieldError(f, values[f.key]);
-      if (!message && f.key === "id" && mode === "add" && isIdTaken(values.id)) {
-        message = "Experiment " + values.id + " already exists - choose another ID.";
-      }
-      if (message) {
-        showFieldError(input, message);
-        if (!firstBad) firstBad = input;
-      } else {
-        clearFieldError(input);
-      }
-    });
-
-    if (firstBad) {
-      firstBad.focus();
-      firstBad.scrollIntoView({ block: "nearest" });
-      return;
-    }
-
-    const existing = mode === "edit" ? findExperiment(originalId) : null;
-    const record = existing
-      ? JSON.parse(JSON.stringify(existing))
-      : {
-          id: values.id,
-          name: "",
-          tagline: "",
-          previewVideo: "",
-          youtubeVideo: "",
-          youtubeLink: "",
-          githubLink: "",
-          summary: "",
-          objective: "",
-          output: "",
-          sourcePath: "",
-          module: "",
-          tools: [],
-          custom: true,
-          authored: true,
-          authoredNote: "Added on this site through the Add Experiment form.",
-          sections: [{
-            id: "a",
-            letter: "A",
-            title: "Main code and output",
-            youtubeVideo: "",
-            video: "",
-            code: "",
-            notes: "",
-            outputImage: ""
-          }]
-        };
-
-    record.id = mode === "edit" ? existing.id : values.id;
-    record.name = values.name;
-    record.tagline = values.tagline;
-    record.summary = values.summary;
-    record.objective = values.objective;
-    record.output = values.output;
-    record.sourcePath = values.sourcePath;
-    record.module = values.module;
-    record.tools = values.tools
-      ? values.tools.split(",").map(function (name) { return name.trim(); }).filter(Boolean)
-      : [];
-
-    record.previewVideo = "";
-    record.youtubeVideo = "";
-    if (values.video) {
-      if (youtubeIdOf(values.video)) record.youtubeVideo = values.video;
-      else record.previewVideo = values.video;
-    }
-
-    if (!record.sections || !record.sections.length) {
-      record.sections = [{ id: "a", letter: "A", title: "Main code and output", video: "", youtubeVideo: "", code: "", notes: "", outputImage: "" }];
-    }
-    record.sections[0].code = values.code;
-    delete record.__hay;
-
-    const stored = persistExperiment(record);
-    closeExpEditor();
-    render();
-
-    if (!stored) {
-      toast("Saved for this session only - browser storage is unavailable");
-    } else if (mode === "add") {
-      toast("Experiment " + record.id + " added");
-    } else {
-      toast("Experiment " + record.id + " updated");
-    }
-  }
-
-  /* ---------------------------------------------------------------------
-     2. SHARED PARTIALS
-     --------------------------------------------------------------------- */
-  function studentFieldsHtml() {
-    const rows = [
-      ["Section", student.section],
-      ["Branch", labMeta.department],
-      ["Faculty", student.faculty],
-      ["Profession", student.profession]
-    ];
-    if (student.email) rows.push(["Email", student.email]);
-    if (student.phone) rows.push(["Phone", student.phone]);
-    return rows
-      .map(function (row) {
-        return '<div class="idcard__field"><dt>' + esc(row[0]) + "</dt><dd>" + esc(row[1]) + "</dd></div>";
-      })
-      .join("");
-  }
-
-  function studentCardHtml() {
-    const photo = student.photo
-      ? '<img class="idcard__photo" src="' + esc(student.photo) + '" alt="Photograph of ' + esc(student.name) + '">'
-      : '<div class="idcard__photo-ph">' +
-          ICON.person +
-          '<span class="idcard__initials">' + esc(initialsOf(student.name)) + "</span>" +
-        "</div>";
-
-    const social = socialIconsHtml();
-
-    return (
-      '<aside class="card idcard" id="studentCard">' +
-        '<div class="idcard__top">' +
-          '<div class="idcard__photo-wrap">' + photo + "</div>" +
-          '<div class="idcard__identity">' +
-            '<span class="idcard__uni">' + esc(laboratory.name) + "</span>" +
-            '<span class="idcard__name">' + esc(student.name) + "</span>" +
-            '<span class="idcard__roll">' + esc(student.idNumber) + "</span>" +
-            '<span class="idcard__minor">' + esc(student.section) + " &middot; " + esc(labMeta.department) + "</span>" +
-          "</div>" +
-        "</div>" +
-        '<dl class="idcard__fields">' + studentFieldsHtml() + "</dl>" +
-        '<div class="idcard__social">' + (social || "") + "</div>" +
-        '<div class="idcard__foot">' +
-          "<span>" + esc(labMeta.subjectCode) + "</span>" +
-          "<span>" + esc(labMeta.academicYear) + "</span>" +
-        "</div>" +
-        '<div class="idcard__actions">' +
-          '<button class="btn btn--sm btn--ghost idcard__edit" id="editCardBtn" type="button">' +
-            ICON.pencil + "<span>Edit Student Card</span>" +
-          "</button>" +
-        "</div>" +
-      "</aside>"
-    );
-  }
-
-  /* video frame with 10 second hover-to-play behaviour */
-  function previewVideoHtml(experiment) {
-    const src = experiment.previewVideo;
-    const ytId = youtubeIdOf(experiment.previewYoutube || experiment.youtubeVideo);
-    const searchUrl = ytSearchUrl(resolveSearchQuery(experiment, null));
-    const caption = videoCaptionHtml({
-      title: experiment.name,
-      desc: experiment.tagline || ("Preview of Experiment " + experiment.id + ".")
-    });
-
-    /* YouTube cannot hover-play, mute-autoplay, loop a 15-second window or be
-       scrubbed by script without the IFrame API, so when the preview is supplied
-       as a YouTube link we show the real thumbnail with a play badge and open
-       the player on click. Hover preview needs a local .mp4 (previewVideo). */
-    if (!src && ytId) {
-      return (
-        '<div class="video-block">' +
-          '<div class="media media--yt">' +
-            '<a class="media__poster" href="https://www.youtube.com/watch?v=' + esc(ytId) + '" ' +
-              'target="_blank" rel="noopener noreferrer" aria-label="Watch the preview on YouTube">' +
-              '<img class="media__poster-img" alt="" loading="lazy" ' +
-                'src="https://i.ytimg.com/vi/' + esc(ytId) + '/hqdefault.jpg">' +
-              '<span class="media__poster-play">' + ICON.youtube + ICON.play + "</span>" +
-              '<span class="badge badge--live">' + ICON.youtube + " YOUTUBE PREVIEW</span>" +
-            "</a>" +
-            '<div class="media__hint">' + ICON.youtube + " Click to watch the preview on YouTube</div>" +
-          "</div>" +
-          caption +
-        "</div>"
-      );
-    }
-
-    if (!src) {
-      return (
-        '<div class="video-block">' +
-          '<div class="media">' +
-            '<div class="media__ph media__ph--tall">' + ICON.video +
-              "<strong>Preview video not added yet</strong>" +
-              "<span>No recording has been added for this experiment yet. You can still find a matching demonstration on YouTube.</span>" +
-              '<a class="media__cta" href="' + esc(searchUrl) + '" target="_blank" rel="noopener noreferrer">' +
-                ICON.youtube + " Find demonstrations on YouTube" + ICON.external +
-              "</a>" +
-            "</div>" +
-          "</div>" +
-          caption +
-        "</div>"
-      );
-    }
-
-    return (
-      '<div class="video-block">' +
-        '<div class="media" data-preview data-search="' + esc(searchUrl) + '">' +
-          '<video class="media__video" src="' + esc(src) + '" playsinline preload="metadata" ' +
-            'aria-label="Preview of ' + esc(experiment.name) + '"></video>' +
-          '<div class="media__badges">' +
-            '<span class="badge badge--live">' + ICON.play + " " + PREVIEW_SECONDS + "s PREVIEW</span>" +
-            '<span class="badge">Hover to play</span>' +
-          "</div>" +
-          '<button class="media__sound is-muted" type="button" data-sound aria-label="Unmute preview">' +
-            ICON.sound + ICON.soundOff +
-          "</button>" +
-          '<div class="media__hint">' + ICON.play + " Move the mouse over the video to preview</div>" +
-        "</div>" +
-        caption +
-      "</div>"
-    );
-  }
-
-  /* Overlay a "file not found" notice without destroying the player element,
-     so the card keeps its shape and badges and works again after a refresh
-     once the mp4 has been added. */
-  function showMediaFallback(frame, src, tall) {
-    if (!frame || frame.querySelector(".media__overlay")) return;
-    const video = frame.querySelector("video");
-    if (video) video.style.visibility = "hidden";
-
-    /* Prefer a real watch link; otherwise fall back to a topic search so the
-       viewer never reaches a dead end when a recording is missing. */
-    const watchUrl = frame.getAttribute("data-watch") || "";
-    const searchUrl = frame.getAttribute("data-search") || "";
-    const link = watchUrl
-      ? '<a class="media__cta" href="' + esc(watchUrl) + '" target="_blank" rel="noopener noreferrer">' +
-          ICON.youtube + " Watch on YouTube" + ICON.external + "</a>"
-      : (searchUrl
-        ? '<a class="media__cta" href="' + esc(searchUrl) + '" target="_blank" rel="noopener noreferrer">' +
-            ICON.youtube + " Find demonstrations on YouTube" + ICON.external + "</a>"
-        : "");
-
-    const overlay = document.createElement("div");
-    overlay.className = "media__overlay" + (tall ? " media__ph--tall" : "");
-    overlay.innerHTML =
-      ICON.video +
-      "<strong>Video not available</strong>" +
-      "<span>" + (src
-        ? "This recording could not be loaded" + (link ? ". You can still watch a demonstration on YouTube." : ".")
-        : "No recording has been added yet" + (link ? ". You can still watch a demonstration on YouTube." : ".")) +
-      "</span>" +
-      link;
-    frame.appendChild(overlay);
-  }
-
-  /* regular video for an individual section */
-  /* Some experiments were written for the site rather than converted from a
-     submitted lab-notebook file. Say so plainly instead of implying the whole
-     set came from the student's own record. */
-  function authoredNoticeHtml(experiment) {
-    if (!experiment || experiment.authored !== true) return "";
-    return (
-      '<p class="notice notice--warn">' +
-        '<strong>Added for this site.</strong> ' +
-        esc(experiment.authoredNote || "This experiment is not part of the submitted lab record.") +
-      "</p>"
-    );
-  }
-
-  /* Data files each section actually touches, so the button only appears when
-     there is a real file behind it. */
-  var SECTION_FILES = {
-    "1-a": ["StudentOutputs.csv", "StudentsOutputs.csv"],
-    "1-b": ["Student.json"],
-    "1-c": ["Student.xlsx"],
-    "2-b": ["Engineer.db", "ds_experiment2b.db"],
-    "5-a": ["iris.csv"]
-  };
-
-  function humanFileSize(bytes) {
-    if (bytes < 1024) return bytes + " B";
-    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
-    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
-  }
-
-  /* Offers the section's Python source and the data files it reads or writes.
-     The .py is built in the browser from the same string that feeds the Code
-     Lab, so the download can never drift from the code shown on screen. */
-  function downloadsHtml(experiment, section) {
-    const key = experiment.id + "-" + section.id;
-    const fileName = "experiment-" + experiment.id + "-" + section.id.toLowerCase() + ".py";
-    const dataFiles = SECTION_FILES[key] || [];
-    const code = String(section.code || "");
-
-    const rows = [];
-    rows.push(
-      '<div class="dl-row">' +
-        '<div class="dl-row__text">' +
-          '<b>Python source</b>' +
-          "<span>" + esc(fileName) + " &middot; " + plural(code.split("\n").length, "line") +
-               " &middot; same code the Code Run page runs</span>" +
-        "</div>" +
-        '<button class="btn btn--ghost dl-btn" type="button" data-dl-src="' + esc(key) + '">' +
-          ICON.download + " Download .py" +
-        "</button>" +
-      "</div>"
-    );
-
-    dataFiles.forEach(function (f) {
-      const href = "assets/downloads/" + f;
-      rows.push(
-        '<div class="dl-row">' +
-          '<div class="dl-row__text">' +
-            "<b>" + esc(f) + "</b>" +
-            "<span>Data file used by this part</span>" +
-          "</div>" +
-          '<a class="btn btn--ghost dl-btn" href="' + esc(href) + '" download>' +
-            ICON.download + " Download" +
-          "</a>" +
-        "</div>"
-      );
-    });
-
-    return (
-      '<div class="downloads">' +
-        '<h3 class="field-label"><span class="dot"></span>Download</h3>' +
-        rows.join("") +
-      "</div>"
-    );
-  }
-
-  function sectionVideoHtml(section, experiment) {
-    const src = section.video;
-    const ytId = youtubeIdOf(section.youtubeVideo);
-    const watchUrl = section.youtubeLink || (ytId ? "https://www.youtube.com/watch?v=" + ytId : "");
-    const searchUrl = ytSearchUrl(resolveSearchQuery(experiment, section));
-    const caption = videoCaptionHtml({
-      title: "Part " + section.letter + " - " + section.title,
-      desc: section.videoDescription || defaultVideoDesc(section)
-    });
-
-    /* A YouTube link takes priority: the embedded player gives real
-       play/pause/scrub/fullscreen, which a linked file also does. */
-    if (ytId) {
-      return (
-        '<div class="video-block">' +
-          '<div class="media media--yt" data-watch="' + esc(watchUrl) + '" data-search="' + esc(searchUrl) + '">' +
-            '<iframe class="media__embed" src="https://www.youtube-nocookie.com/embed/' + esc(ytId) +
-              '?rel=0" title="Video for section ' + esc(section.letter) + '" ' +
-              'loading="lazy" referrerpolicy="strict-origin-when-cross-origin" ' +
-              'allow="accelerometer; autoplay; clipboard-write; encrypted-media; ' +
-              'gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>' +
-            '<div class="media__badges">' +
-              '<span class="badge badge--live">' + ICON.youtube + " YOUTUBE</span>" +
-            "</div>" +
-            '<a class="media__watch" href="' + esc(watchUrl) + '" ' +
-              'target="_blank" rel="noopener noreferrer">' + ICON.youtube + " Watch on YouTube</a>" +
-          "</div>" +
-          caption +
-        "</div>"
-      );
-    }
-
-    if (!src) {
-      return (
-        '<div class="video-block">' +
-          '<div class="media" data-search="' + esc(searchUrl) + '">' +
-            '<div class="media__ph media__ph--tall">' + ICON.video +
-              "<strong>Video not added yet</strong>" +
-              "<span>No recording has been added for Part " + esc(section.letter) + " yet. You can still find a demonstration on YouTube.</span>" +
-              '<a class="media__cta" href="' + esc(searchUrl) + '" target="_blank" rel="noopener noreferrer">' +
-                ICON.youtube + " Find demonstrations on YouTube" + ICON.external +
-              "</a>" +
-            "</div>" +
-          "</div>" +
-          caption +
-        "</div>"
-      );
-    }
-
-    return (
-      '<div class="video-block">' +
-        '<div class="media" data-watch="' + esc(watchUrl) + '" data-search="' + esc(searchUrl) + '">' +
-          '<video class="media__video" src="' + esc(src) + '" controls playsinline preload="metadata" ' +
-            'aria-label="Video for Part ' + esc(section.letter) + ': ' + esc(section.title) + '"></video>' +
-        "</div>" +
-        caption +
-      "</div>"
-    );
-  }
-
-  /* Short, honest description of what a part's recording shows. */
-  function defaultVideoDesc(section) {
-    return "Screen recording of Part " + section.letter + " - the Python code running and the output it produces.";
-  }
-
-  function youtubeIdOf(value) {
-    const raw = String(value || "").trim();
-    if (!raw) return "";
-    const m = raw.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([A-Za-z0-9_-]{6,})/);
-    if (m) return m[1];
-    return /^[A-Za-z0-9_-]{6,}$/.test(raw) ? raw : "";
-  }
-
-  /* A YouTube search URL built from a plain-text query. Used only when a real
-     recording is missing, so the viewer still reaches relevant material. It is
-     never presented as one of the experiment's own recordings. */
-  function ytSearchUrl(query) {
-    return "https://www.youtube.com/results?search_query=" + encodeURIComponent(String(query || "").trim());
-  }
-
-  /* Which search query to use for a missing recording: a section override, then
-     the experiment override, otherwise a query built from the topic name. */
-  function resolveSearchQuery(experiment, section) {
-    if (section && section.videoSearchQuery) return section.videoSearchQuery;
-    if (experiment && experiment.videoSearchQuery) return experiment.videoSearchQuery;
-    const parts = [];
-    if (experiment && experiment.name) parts.push(experiment.name);
-    if (section && section.title) parts.push(section.title);
-    parts.push("python");
-    return parts.join(" ").trim();
-  }
-
-  /* Title + short description shown under a video player. */
-  function videoCaptionHtml(opts) {
-    const title = String((opts && opts.title) || "").trim();
-    if (!title) return "";
-    const desc = String((opts && opts.desc) || "").trim();
-    return (
-      '<figcaption class="media__caption">' +
-        "<strong>" + esc(title) + "</strong>" +
-        (desc ? "<span>" + esc(desc) + "</span>" : "") +
-      "</figcaption>"
-    );
-  }
-
-  function youtubeBlockHtml(experiment) {
-    const id = youtubeIdOf(experiment.youtubeVideo);
-    const media = id
-      ? '<div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/' + esc(id) +
-        '?rel=0" title="YouTube video for ' + esc(experiment.name) +
-        '" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>'
-      : '<div class="media"><div class="media__ph">' + ICON.youtube +
-        "<strong>YouTube video pending</strong>" +
-        "<span>No YouTube walkthrough is configured for this experiment. Use the search below to find a matching demonstration.</span>" +
-        '<a class="media__cta" href="' + esc(ytSearchUrl(resolveSearchQuery(experiment, null))) + '" ' +
-          'target="_blank" rel="noopener noreferrer">' + ICON.youtube + " Search YouTube" + ICON.external + "</a>" +
-        "</div></div>";
-
-    const link = experiment.youtubeLink
-      ? '<a class="link-row link-row--yt" href="' + esc(experiment.youtubeLink) + '" target="_blank" rel="noopener noreferrer">' +
-          ICON.youtube +
-          '<span class="link-row__text"><b>YouTube Link</b>' +
-          '<span class="link-row__url">' + esc(experiment.youtubeLink) + "</span></span>" +
-          ICON.external +
-        "</a>"
-      : '<div class="link-row link-row--yt">' + ICON.youtube +
-          '<span class="link-row__text"><b>YouTube Link</b>' +
-          '<span class="link-row__url">Set <code>youtubeLink</code> in data.js</span></span>' +
-        "</div>";
-
-    const gh = experiment.githubLink
-      ? '<a class="link-row link-row--gh" href="' + esc(experiment.githubLink) + '" target="_blank" rel="noopener noreferrer">' +
-          ICON.github +
-          '<span class="link-row__text"><b>GitHub Link</b>' +
-          '<span class="link-row__url">' + esc(experiment.githubLink) + "</span></span>" +
-          ICON.external +
-        "</a>"
-      : '<div class="link-row link-row--gh">' + ICON.github +
-          '<span class="link-row__text"><b>GitHub Link</b>' +
-          '<span class="link-row__url">Set <code>githubLink</code> in data.js</span></span>' +
-        "</div>";
-
-    return (
-      '<div class="stack-sm">' + media + link + gh + "</div>"
-    );
-  }
-
-  /* ---------------------------------------------------------------------
-     3. CODE VIEWER
-     --------------------------------------------------------------------- */
-  function codeViewerHtml(rawCode, fileName) {
-    const code = String(rawCode || "").replace(/\s+$/, "");
-    const lines = code ? code.split("\n") : [""];
-
-    const rows = lines
-      .map(function (line, i) {
-        return (
-          '<div class="code-line">' +
-            '<span class="code-gutter">' + (i + 1) + "</span>" +
-            '<span class="code-code">' + (highlightPython(line) || "&nbsp;") + "</span>" +
-          "</div>"
-        );
-      })
-      .join("");
-
-    return (
-      '<div class="code">' +
-        '<div class="code__bar">' +
-          '<span class="code__dots" aria-hidden="true"><i></i><i></i><i></i></span>' +
-          '<span class="code__name">' + esc(fileName) + "</span>" +
-          '<span class="code__bar-spacer"></span>' +
-          '<span class="chip chip--accent">Python</span>' +
-        "</div>" +
-        '<div class="code-panel" data-code-panel tabindex="0">' +
-          '<div class="code-table">' + rows + "</div>" +
-        "</div>" +
-        '<div class="code-foot">' +
-          "<span>" + plural(lines.length, "line") + "</span>" +
-          '<span class="code-foot__spacer"></span>' +
-          '<button class="btn btn--sm" type="button" data-copy>' + ICON.copy + " Copy Code</button>" +
-          '<button class="btn btn--sm btn--ghost" type="button" data-download>' + ICON.download + " .py</button>" +
-        "</div>" +
-      "</div>"
-    );
-  }
-
-  function wireCodeViewer(root, code, fileName) {
-    const copyBtn = $("[data-copy]", root);
-    if (copyBtn) {
-      copyBtn.addEventListener("click", function () {
-        copyText(code).then(function (ok) {
-          toast(ok ? "Code copied to clipboard" : "Copy blocked by the browser - select the code manually");
-          copyBtn.innerHTML = (ok ? ICON.check : ICON.copy) + " " + (ok ? "Copied" : "Copy Code");
-          setTimeout(function () {
-            copyBtn.innerHTML = ICON.copy + " Copy Code";
-          }, 1900);
-        });
-      });
-    }
-
-    const dlBtn = $("[data-download]", root);
-    if (dlBtn) {
-      dlBtn.addEventListener("click", function () {
-        const blob = new Blob([code], { type: "text/x-python;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
-        toast("Downloaded " + fileName);
-      });
-    }
-  }
-
-  function copyText(text) {
-    if (navigator.clipboard && window.isSecureContext) {
-      return navigator.clipboard.writeText(text).then(
-        function () { return true; },
-        function () { return legacyCopy(text); }
-      );
-    }
-    return Promise.resolve(legacyCopy(text));
-  }
-
-  function legacyCopy(text) {
-    try {
-      const ta = document.createElement("textarea");
+    function fallback() {
+      var ta = document.createElement('textarea');
       ta.value = text;
-      ta.setAttribute("readonly", "");
-      ta.style.position = "fixed";
-      ta.style.top = "-1000px";
-      ta.style.opacity = "0";
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
       document.body.appendChild(ta);
       ta.select();
-      const ok = document.execCommand("copy");
+      try { document.execCommand('copy'); done(); }
+      catch (e) { showToast('Copy failed — select the code manually'); }
       document.body.removeChild(ta);
-      return ok;
-    } catch (err) {
-      return false;
     }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else fallback();
   }
 
-  /* ---------------------------------------------------------------------
-     4. HOVER PREVIEW BEHAVIOUR
-     --------------------------------------------------------------------- */
-  function bindHoverPreview(frame) {
-    const video = $("video", frame);
-    if (!video) return;
-
-    const soundBtn = $("[data-sound]", frame);
-    let timer = null;
-
-    // browsers only allow unattended autoplay when muted
-    video.muted = true;
-    if (soundBtn) soundBtn.classList.add("is-muted");
-
-    function start() {
-      clearInterval(timer);
-      if (video.currentTime > 0.05) video.currentTime = 0;
-      const attempt = video.play();
-      if (attempt && typeof attempt.catch === "function") {
-        attempt.catch(function () {
-          video.muted = true;           // fall back to muted autoplay
-          if (soundBtn) soundBtn.classList.add("is-muted");
-          video.play().catch(function () {});
-        });
-      }
-      // keep the preview running for about ten seconds, then loop the clip
-      timer = setInterval(function () {
-        if (video.ended || video.currentTime >= PREVIEW_SECONDS) {
-          video.currentTime = 0;
-          video.play().catch(function () {});
-        }
-      }, 220);
+  function codeBlockHTML(code) {
+    if (!code || !code.trim()) {
+      return '<div class="code-empty">No code added for this section yet — set <b>code</b> in assets/js/data.js</div>';
     }
+    var lines = code.split('\n').length;
+    var gutter = [];
+    for (var i = 1; i <= lines; i++) gutter.push(i);
+    return '<div class="code-scroll" tabindex="0" role="region" aria-label="Section source code">' +
+        '<pre class="code-gutter" aria-hidden="true">' + gutter.join('\n') + '</pre>' +
+        '<pre class="code-body"><code>' + highlightPython(code) + '</code></pre>' +
+      '</div>';
+  }
 
-    function stop() {
-      clearInterval(timer);
-      timer = null;
-      video.pause();
-      video.currentTime = 0;             // rewind on mouse leave
-    }
+  /* ---------------- search ---------------- */
+  function normaliseQuery(q) {
+    q = String(q || '').trim().toLowerCase();
+    if (/^exps?\b/.test(q)) q = 'experiment ' + q.replace(/^exps?\s*/, '');
+    if (/^mods?\b/.test(q)) q = 'module ' + q.replace(/^mods?\s*/, '');
+    return q;
+  }
 
-    frame.addEventListener("mouseenter", start);
-    frame.addEventListener("mouseleave", stop);
-    frame.addEventListener("click", function (event) {
-      if (event.target.closest("[data-sound]")) return;
-      if (video.paused) { start(); } else { stop(); }
-    });
+  function toolText(t, cat) {
+    return [t.name, cat.category, t.explanation, t.mainUse, t.example, 'library tool'].join(' ').toLowerCase();
+  }
 
-    video.addEventListener("error", function () {
-      stop();
-      clearInterval(timer);
-      showMediaFallback(frame, video.getAttribute("src") || "", false);
-    });
-
-    if (soundBtn) {
-      soundBtn.addEventListener("click", function () {
-        video.muted = !video.muted;
-        soundBtn.classList.toggle("is-muted", video.muted);
-        soundBtn.setAttribute("aria-label", video.muted ? "Unmute preview" : "Mute preview");
+  function experimentText(e) {
+    var hay = ['experiment ' + e.id, e.name, e.summary];
+    var m = moduleOfExperiment(e);
+    hay.push('module ' + m.id, m.title);
+    var meta = metaOf(e);
+    if (meta.aim) hay.push(meta.aim);
+    if (meta.description) hay.push(meta.description);
+    if (meta.requirements) hay.push(meta.requirements);
+    if (meta.theory) hay.push(meta.theory);
+    if (meta.algorithm) hay.push(meta.algorithm);
+    if (meta.tools) hay.push(meta.tools.join(' '));
+    (e.sections || []).forEach(function (s) {
+      hay.push(s.letter, s.title);
+      String(s.code || '').split('\n').forEach(function (line) {
+        if (/^\s*(import|from)\s/.test(line)) hay.push(line);
       });
+    });
+    return hay.join(' ').toLowerCase();
+  }
+
+  function moduleText(m) {
+    var hay = ['module ' + m.id, m.title, m.description];
+    experimentsOfModule(m).forEach(function (e) { hay.push(e.name); });
+    return hay.join(' ').toLowerCase();
+  }
+
+  function searchAll(q) {
+    q = normaliseQuery(q);
+    if (!q) return null;
+    var res = { experiments: [], modules: [], tools: [] };
+    allExperiments().forEach(function (e) { if (experimentText(e).indexOf(q) !== -1) res.experiments.push(e); });
+    allModules().forEach(function (m) { if (moduleText(m).indexOf(q) !== -1) res.modules.push(m); });
+    allToolCategories().forEach(function (cat) {
+      cat.items.forEach(function (t) {
+        if (toolText(t, cat).indexOf(q) !== -1) res.tools.push({ tool: t, category: cat.category });
+      });
+    });
+    return res;
+  }
+
+  function hasResults(res) {
+    return !!res && (res.experiments.length || res.modules.length || res.tools.length);
+  }
+
+  function filterExperiments(q) {
+    var nq = normaliseQuery(q);
+    if (!nq) return allExperiments();
+    return allExperiments().filter(function (e) { return experimentText(e).indexOf(nq) !== -1; });
+  }
+
+  function highlightMatch(name, q) {
+    if (!q) return esc(name);
+    var i = String(name).toLowerCase().indexOf(q);
+    if (i < 0) return esc(name);
+    return esc(name.slice(0, i)) + '<mark>' + esc(name.slice(i, i + q.length)) + '</mark>' + esc(name.slice(i + q.length));
+  }
+
+  /* ---------------- shared fragments ---------------- */
+  function crumb(items) {
+    return '<nav class="crumbs" aria-label="Breadcrumb">' + items.map(function (it, i) {
+      var sep = i ? '<span class="crumb-sep">/</span>' : '';
+      if (it.href) return sep + '<a class="back-link" href="' + it.href + '">← ' + esc(it.label) + '</a>';
+      return sep + '<span class="crumb-now">' + esc(it.label) + '</span>';
+    }).join('') + '</nav>';
+  }
+
+  function sectionDots(e) {
+    return lettersOf(e).map(function (L) { return '<span class="sec-dot">' + esc(L) + '</span>'; }).join('');
+  }
+
+  function expCardHTML(e) {
+    var meta = metaOf(e);
+    var lang = (meta.tools && meta.tools.length) ? meta.tools[0] : 'Python';
+    return '<article class="exp-card" data-exp="' + esc(e.id) + '" tabindex="0" role="button" ' +
+        'aria-label="Experiment ' + esc(e.id) + ': ' + esc(e.name) + '">' +
+        '<div class="exp-card-top">' +
+          '<span class="exp-num">Experiment ' + esc(e.id) + '</span>' +
+          '<span class="exp-lang">' + esc(lang) + '</span>' +
+        '</div>' +
+        '<h3>' + esc(e.name) + '</h3>' +
+        '<p class="exp-sum">' + esc(e.summary) + '</p>' +
+        '<div class="exp-meta">' +
+          '<span class="sec-dots">' + sectionDots(e) + '</span>' +
+        '</div>' +
+        '<div class="exp-card-actions">' +
+          '<button class="card-btn view" type="button" data-act="view" data-exp="' + esc(e.id) + '" title="View"><span class="ci">👁</span><span class="sr-only">View</span></button>' +
+          (isAdmin ? '<button class="card-btn edit" type="button" data-act="edit" data-exp="' + esc(e.id) + '" title="Edit"><span class="ci">✏️</span><span class="sr-only">Edit</span></button>' : '') +
+          (isAdmin ? '<button class="card-btn del" type="button" data-act="delete" data-exp="' + esc(e.id) + '" title="Delete"><span class="ci">🗑️</span><span class="sr-only">Delete</span></button>' : '') +
+        '</div>' +
+      '</article>';
+  }
+
+  function expGridHTML(list, q) {
+    if (!list.length) {
+      return '<div class="empty-state">No experiment matches <b>“' + esc(q) + '”</b>. ' +
+        'Try another keyword — for example <b>pandas</b>, <b>sqlite</b> or <b>visualisation</b>.</div>';
     }
+    return list.map(expCardHTML).join('');
   }
 
-  function wireAllPreviews(root) {
-    $$("[data-preview]", root).forEach(bindHoverPreview);
+  function moduleCardHTML(m) {
+    var exps = experimentsOfModule(m);
+    var n = exps.length;
+    var names = exps.length
+      ? '<ul class="module-exp-list">' + exps.map(function (e) {
+          return '<li><span class="meli-num">' + esc(e.id) + '</span>' + esc(e.name) + '</li>';
+        }).join('') + '</ul>'
+      : '<p class="module-empty">No experiments assigned yet.</p>';
+    return '<a class="module-card" href="#/module/' + esc(m.id) + '">' +
+        '<span class="module-num">MODULE ' + esc(m.id) + '</span>' +
+        '<h3>' + esc(m.title) + '</h3>' +
+        '<p>' + esc(m.description) + '</p>' +
+        names +
+        '<span class="module-foot">' +
+          '<span class="module-count">' + n + ' experiment' + (n === 1 ? '' : 's') + '</span>' +
+          '<span class="btn-view">View Module →</span>' +
+        '</span>' +
+      '</a>';
   }
 
-  function wireVideoErrors(root) {
-    $$("video", root).forEach(function (video) {
-      if (video.hasAttribute("controls")) {
-        video.addEventListener("error", function () {
-          showMediaFallback(video.parentElement, video.getAttribute("src") || "", true);
-        });
-      }
-    });
+  /* card for a study-file module (modules/DSx.pdf) */
+  function materialCardHTML(m) {
+    var chapters = materialChapters(m);
+    var n = chapters.length;
+    var list = chapters.map(function (c) {
+      return '<li><a class="mat-chapter-link" href="#/material/' + esc(m.id) + '/' + c.n + '">' +
+          '<span class="mat-ch-num">' + c.n + '</span>' +
+          '<span class="mat-ch-title">' + esc(c.title) + '</span>' +
+        '</a></li>';
+    }).join('');
+    return '<article class="module-card material-card">' +
+        '<span class="module-num">Module ' + esc(m.id) + '</span>' +
+        '<h3>' + esc(m.title) + '</h3>' +
+        '<p>' + esc(m.description) + '</p>' +
+        '<ul class="mat-chapter-preview" aria-label="Chapters of Module ' + esc(m.id) + '">' + list + '</ul>' +
+        '<div class="module-foot">' +
+          '<span class="module-count">' + n + ' chapter' + (n === 1 ? '' : 's') + ' · PDF</span>' +
+          '<a class="btn-view" href="#/material/' + esc(m.id) + '">Open Module →</a>' +
+        '</div>' +
+      '</article>';
   }
 
-  /* ---------------------------------------------------------------------
-     4b. PYTHON CODE LAB
-     ---------------------------------------------------------------------
-     Runs real Python in the browser with Pyodide (CPython compiled to
-     WebAssembly) inside a Web Worker.
+  function toolCardHTML(t, category) {
+    var color = t.color || '#2b6a43';
+    return '<article class="tool-card" id="tool-' + esc(slug(t.name)) + '" data-cat="' + esc(category) + '">' +
+        '<div class="tool-head">' +
+          '<span class="tool-icon" style="background:' + esc(color) + '">' + esc(t.icon || '📦') + '</span>' +
+          '<div class="tool-title"><h3>' + esc(t.name) + '</h3><span class="tool-tag">' + esc(category) + '</span></div>' +
+        '</div>' +
+        '<p class="tool-exp">' + esc(t.explanation) + '</p>' +
+        '<dl class="tool-meta">' +
+          '<div><dt>Main use</dt><dd>' + esc(t.mainUse || '—') + '</dd></div>' +
+          '<div><dt>Example in Data Science</dt><dd>' + esc(t.example || '—') + '</dd></div>' +
+        '</dl>' +
+        '<div class="tool-actions">' +
+          '<button class="card-btn view" type="button" data-tool="' + esc(slug(t.name)) + '">View Details</button>' +
+          (t.url ? '<a class="tool-link" href="' + esc(t.url) + '" target="_blank" rel="noopener noreferrer">' +
+            'Documentation ↗</a>' : '') +
+        '</div>' +
+      '</article>';
+  }
 
-     Why a worker: Pyodide executes synchronously, so running it on the main
-     thread would freeze the whole page and make the Stop button useless. The
-     worker is built from a Blob URL, which keeps the site working when opened
-     straight from the filesystem (a file:// worker script is blocked by
-     Chrome, a blob:// one is not).
+  /* ============================================================
+     student ID card — editable in the browser (saved to localStorage)
+     assets/js/data.js keeps the default values; "Reset" restores them.
+     ============================================================ */
+  var LS_KEY = 'mbu-ds-lab-idcard-v2';
+  var ID_FIELDS = [
+    ['name', 'Full Name:'], ['idNumber', 'Student ID Number:'], ['section', 'Section:'],
+    ['faculty', 'Faculty:'], ['profession', 'Designation:'],
+    ['subjectCode', 'Subject Code:'], ['university', 'University Name:'],
+    ['branch', 'Branch:']
+  ];
+  var idEditing = false;
+  var pendingPhoto = null;
 
-     Why not a server: the whole site stays double-click-and-open, with no
-     install and no build step. The only cost is a one-time ~10 MB download
-     of the Python runtime, after which the browser caches it.
-     --------------------------------------------------------------------- */
-  const PYODIDE_VERSION = "0.27.2";
-  const PYODIDE_CDN = "https://cdn.jsdelivr.net/pyodide/v" + PYODIDE_VERSION + "/full/";
+  function loadOverrides() {
+    try { return JSON.parse(localStorage.getItem(LS_KEY)) || {}; }
+    catch (e) { return {}; }
+  }
+  function saveOverrides(ov) {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(ov)); return true; }
+    catch (e) { showToast('Could not save — storage is full (photo too large)'); return false; }
+  }
+  function clearOverrides() { try { localStorage.removeItem(LS_KEY); } catch (e) {} }
 
-  /* Source handed over by a section page's "Run this code" button. */
-  let pendingLabCode = null;
+  function isBackendConfigured() {
+    return !!(STORE && AUTH && (typeof AUTH.isConfigured === 'function') && AUTH.isConfigured());
+  }
 
-  /* Survives route changes so the runtime is only downloaded once. */
-  let labWorker = null;
-  let labReady = false;
-  let labBusy = false;
+  function studentData() {
+    var base = (LAB && LAB.student) || {};
+    var out = {};
+    Object.keys(base).forEach(function (k) { out[k] = base[k]; });
+    /* Browser overrides are only a fallback for static (non-backend) mode.
+       When a backend is configured, the authoritative data lives in LAB.student
+       (loaded from Firestore) so edits stay in sync across devices. */
+    if (!isBackendConfigured()) {
+      var ov = loadOverrides();
+      Object.keys(ov).forEach(function (k) { out[k] = ov[k]; });
+    }
+    var b = (LAB && LAB.brand) || {};
+    if (!out.subjectCode) out.subjectCode = b.subjectCode || 'Subject Code';
+    if (!out.university) out.university = b.university || 'University Name';
+    return out;
+  }
 
-  const LAB_SAMPLES = {
-    starter: [
-      "# Digital Laboratory - Python 3.12",
-      "# Press Run (or Ctrl+Enter). Output appears below, plots on the right.",
-      "",
-      "import pandas as pd",
-      "import numpy as np",
-      "",
-      "marks = [78, 85, 90, 72, 88, 65, 70]",
-      "df = pd.DataFrame({\"Marks\": marks})",
-      "",
-      "print(df)",
-      "print(\"Mean:\", df[\"Marks\"].mean())",
-      "print(\"Std :\", round(df[\"Marks\"].std(), 3))"
-    ].join("\n"),
-    plot: [
-      "import matplotlib",
-      "matplotlib.use(\"Agg\")",
-      "import matplotlib.pyplot as plt",
-      "import numpy as np",
-      "",
-      "x = np.linspace(0, 2 * np.pi, 200)",
-      "plt.figure(figsize=(6, 3.6))",
-      "plt.plot(x, np.sin(x), label=\"sin x\")",
-      "plt.plot(x, np.cos(x), label=\"cos x\")",
-      "plt.title(\"Trigonometric functions\")",
-      "plt.grid(alpha=0.3)",
-      "plt.legend()",
-      "plt.show()",
-      "print(\"figure rendered\")"
-    ].join("\n"),
-    data: [
-      "import pandas as pd",
-      "import numpy as np",
-      "",
-      "df = pd.DataFrame({",
-      "    \"Department\": [\"CSE\"] * 5 + [\"ECE\"] * 5,",
-      "    \"Marks\": [78, 85, 90, 72, 88, 65, 70, 82, 75, 80],",
-      "})",
-      "",
-      "print(df.groupby(\"Department\")[\"Marks\"].agg([\"mean\", \"max\"]))",
-      "",
-      "q1 = df[\"Marks\"].quantile(0.25)",
-      "q3 = df[\"Marks\"].quantile(0.75)",
-      "iqr = q3 - q1",
-      "outliers = df[(df[\"Marks\"] < q1 - 1.5 * iqr) | (df[\"Marks\"] > q3 + 1.5 * iqr)]",
-      "print(\"IQR outliers:\")",
-      "print(outliers if len(outliers) else \"none\")"
-    ].join("\n")
-  };
+  function idRow(label, value) {
+    return '<div class="id-row"><dt>' + esc(label) + '</dt><dd>' + esc(value || '—') + '</dd></div>';
+  }
 
-  function renderCodeLab() {
-    const carry = pendingLabCode;
-    const seed = carry && carry.code ? carry.code : LAB_SAMPLES.starter;
+  function idCardHTML() {
+    var b = (LAB && LAB.brand) || {};
+    var s = studentData();
+    var photo = pendingPhoto || s.photo || 'assets/img/student-photo.png';
 
-    return (
-      '<div class="page stack">' +
-           crumb([{ label: "Home", href: "#/" }, { label: "Code Run" }]) +
+    var head =
+      '<div class="id-head">' +
+        '<span class="id-head-txt"><b>' + esc(b.laboratory || 'Data Science Digital Library') + '</b><span>Student ID Card</span></span>' +
+      (idEditing ? '' : (isAdmin ? '<button class="id-edit-btn" id="id-edit" type="button" title="Edit ID Card">✏️<span class="sr-only">Edit ID Card</span></button>' : '')) +
+      (idEditing ? '' : (isAdmin ? '<button class="id-delete-btn" id="id-delete" type="button" title="Delete ID Card">🗑️<span class="sr-only">Delete ID Card</span></button>' : '')) +
+      '</div>';
 
-        '<header class="section-title-row" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">' +
-          '<span class="chip chip--gold">Python 3.12</span>' +
-             '<h1 class="sec-title" style="margin:0">Code Run</h1>' +
-          '<span class="exp-head__spacer"></span>' +
-          '<span class="chip chip--accent" data-lab-runtime>Runtime not loaded</span>' +
-        "</header>" +
+    var photoHTML = idEditing
+      ? '<button type="button" class="id-photo id-photo-btn" id="photo-btn" title="Change photo">' +
+          '<img src="' + esc(photo) + '" alt="Student photo">' +
+          '<span class="photo-overlay">Change photo</span>' +
+        '</button>'
+      : '<a class="id-photo id-photo-link" href="#/profile" aria-label="Open student profile">' +
+          '<img src="' + esc(photo) + '" alt="Photo of ' + esc(s.name || 'student') + '" ' +
+          'onerror="this.onerror=null;this.src=\'assets/img/student-photo.png\'">' +
+        '</a>';
 
-        (carry && carry.code
-          ? '<div class="lab-banner">' + ICON.link +
-            "<span><b>Loaded from " + esc(carry.label) + "</b> &middot; " + esc(carry.title || "") + "</span>" +
-            '<button class="lab-banner__x" type="button" data-lab-clear aria-label="Discard the loaded code">' + ICON.close + "</button>" +
-          "</div>"
-          : "") +
+    var fields = idEditing
+      ? ID_FIELDS.map(function (f) {
+          return '<div class="id-row"><dt><label for="f-' + f[0] + '">' + f[1] + '</label></dt>' +
+            '<dd><input class="id-input" id="f-' + f[0] + '" type="text" value="' +
+            esc(s[f[0]] || '') + '" autocomplete="off"></dd></div>';
+        }).join('')
+      : ID_FIELDS.map(function (f) { return idRow(f[1], s[f[0]]); }).join('');
 
-        '<p class="sec-sub">A real Python 3.12 interpreter running inside your browser via Pyodide. ' +
-          "It supports the whole data-science stack used in these experiments &mdash; " +
-          "<code>pandas</code>, <code>numpy</code>, <code>matplotlib</code>, <code>seaborn</code>, " +
-          "<code>re</code>, <code>sqlite3</code> and the standard library. " +
-          "Nothing you write is uploaded anywhere.</p>" +
+    var actions = idEditing
+      ? '<div class="id-actions">' +
+          '<button class="btn-save" id="id-save" type="button">Save</button>' +
+          '<button class="btn-cancel" id="id-cancel" type="button">Cancel</button>' +
+          '<button class="btn-reset" id="id-reset" type="button" title="Restore the values from assets/js/data.js">Reset</button>' +
+        '</div>'
+      : '';
 
-        '<div class="lab-grid">' +
+    var socials = [];
+    if (s.github) socials.push('<a class="id-social-btn gh" href="' + esc(s.github) + '" target="_blank" rel="noopener noreferrer" aria-label="GitHub profile" title="GitHub">' + GITHUB_ICON + '</a>');
+    if (s.instagram) socials.push('<a class="id-social-btn ig" href="' + esc(s.instagram) + '" target="_blank" rel="noopener noreferrer" aria-label="Instagram profile" title="Instagram">' + INSTAGRAM_ICON + '</a>');
+    var socialHTML = socials.length ? '<div class="id-social">' + socials.join('') + '</div>' : '';
 
-          '<section class="card lab-editor">' +
-            '<div class="code__bar">' +
-              "<span>main.py</span>" +
-              '<span class="code__bar-spacer"></span>' +
-              '<button class="btn btn--run" type="button" data-lab-run>' + ICON.play + " Run</button>" +
-              '<button class="btn btn--stop" type="button" data-lab-stop disabled>' + ICON.stop + " Stop</button>" +
-              '<button class="btn btn--ghost btn--sm" type="button" data-lab-reset>Reset</button>' +
-            "</div>" +
-            '<textarea class="lab-code" id="labEditor" spellcheck="false" autocomplete="off" ' +
-              'autocapitalize="off" autocorrect="off" aria-label="Python source editor">' + esc(seed) + "</textarea>" +
-            '<div class="lab-samples">' +
-              "<span>Examples:</span>" +
-              '<button class="btn btn--ghost btn--sm" type="button" data-lab-sample="starter">Starter</button>' +
-              '<button class="btn btn--ghost btn--sm" type="button" data-lab-sample="plot">Plot</button>' +
-              '<button class="btn btn--ghost btn--sm" type="button" data-lab-sample="data">Data cleaning</button>' +
-            "</div>" +
-          "</section>" +
+    return '<aside class="card id-card' + (idEditing ? ' editing' : '') + '" id="id-card" aria-label="Student ID card">' +
+      head +
+      '<div class="id-body">' +
+        photoHTML +
+        '<dl class="id-fields">' + fields + '</dl>' +
+        actions +
+        '<input type="file" id="photo-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>' +
+      '</div>' +
+      '<div class="id-foot"><div class="id-rule"></div>' +
+        '<div class="barcode" aria-hidden="true"></div>' +
+        '<div class="barcode-txt"><span>' + esc(b.laboratory || '') + '</span><span>' + esc(b.subjectCode || '') + '</span></div>' +
+        socialHTML +
+      '</div>' +
+    '</aside>';
+  }
 
-          '<section class="card lab-out">' +
-            '<div class="code__bar">' +
-              "<span>Console</span>" +
-              '<span class="code__bar-spacer"></span>' +
-              '<button class="btn btn--ghost btn--sm" type="button" data-lab-clearout>Clear</button>' +
-            "</div>" +
-            '<div class="lab-console" id="labConsole">' +
-              '<p class="lab-console__idle">Output will appear here. Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to run.</p>' +
-            "</div>" +
-            '<div class="lab-status" id="labStatus" hidden></div>' +
-            '<div class="lab-figs" id="labFigs"></div>' +
-          "</section>" +
+  function rerenderIdCard() {
+    var old = document.getElementById('id-card');
+    if (!old) return;
+    var tmp = document.createElement('div');
+    tmp.innerHTML = idCardHTML();
+    var fresh = tmp.firstChild;
+    old.parentNode.replaceChild(fresh, old);
+    wireIdCard();
+    fitLogos(fresh);
+  }
 
-        "</div>" +
-
-        '<p class="lab-foot">' +
-          ICON.info +
-          " First run downloads the Python runtime (about 10 MB) from a public CDN and needs an internet connection. " +
-          "After that your browser caches it and later runs start instantly, even offline. " +
-          "Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to run, <kbd>Ctrl</kbd>+<kbd>.</kbd> to stop." +
-        "</p>" +
-      "</div>"
+  function confirmDeleteIdCard() {
+    if (!isAdmin) { showToast('Only the administrator can delete the ID card.', 'error'); return; }
+    openModal(
+      '<div class="modal-head"><h2>Delete ID Card</h2>' +
+        '<button class="modal-x" type="button" data-close aria-label="Close">×</button></div>' +
+      '<div class="modal-body"><p class="confirm-text">Are you sure you want to delete the student ID card? ' +
+        'This removes the saved student information and cannot be undone.</p></div>' +
+      '<div class="modal-foot">' +
+        '<button class="btn-cancel" type="button" data-close>Cancel</button>' +
+        '<button class="btn-danger" id="confirm-delete-id" type="button">🗑 Delete</button>' +
+      '</div>'
     );
-  }
-
-  /* Every DOM reference below is resolved at call time on purpose. The worker
-     outlives individual renders, so its message handler must write to whatever
-     Code Lab view is on screen *now* - holding on to the nodes from the first
-     render would silently post output into a detached element. */
-  function labRefs() {
-    return {
-      editor: $("#labEditor"),
-      out: $("#labConsole"),
-      figs: $("#labFigs"),
-      status: $("#labStatus"),
-      chip: $("[data-lab-runtime]"),
-      run: $("[data-lab-run]"),
-      stop: $("[data-lab-stop]")
-    };
-  }
-
-  function labSetStatus(msg, kind) {
-    const el = labRefs().status;
-    if (!el) return;
-    if (!msg) { el.hidden = true; return; }
-    el.hidden = false;
-    el.className = "lab-status lab-status--" + (kind || "info");
-    el.textContent = msg;
-  }
-
-  function labSetRunning(on) {
-    labBusy = on;
-    const r = labRefs();
-    if (r.run) r.run.disabled = on;
-    if (r.stop) r.stop.disabled = !on;
-    if (!r.chip) return;
-    r.chip.textContent = on ? "Running..." : (labReady ? "Python 3.12 ready" : "Runtime not loaded");
-    r.chip.classList.toggle("chip--accent", !labReady);
-    r.chip.classList.toggle("chip--gold", labReady);
-  }
-
-  function labAppendOut(text, cls) {
-    const box = labRefs().out;
-    if (!box) return;
-    const idle = box.querySelector(".lab-console__idle");
-    if (idle) idle.remove();
-    const line = document.createElement("div");
-    line.className = "lab-console__line" + (cls ? " " + cls : "");
-    line.textContent = text;
-    box.appendChild(line);
-    box.scrollTop = box.scrollHeight;
-  }
-
-  function labAddFigures(figsData) {
-    const box = labRefs().figs;
-    if (!box) return;
-    figsData.forEach(function (src, i) {
-      box.insertAdjacentHTML("beforeend",
-        '<figure class="lab-fig"><img alt="Figure ' + (i + 1) + '" src="data:image/png;base64,' + esc(src) + '">' +
-        "<figcaption>Figure " + (i + 1) + "</figcaption></figure>");
-    });
-  }
-
-  function ensureLabWorker() {
-    if (labWorker) return;
-
-    /* The Python side: run the snippet, capture both streams, and export any
-       matplotlib figures as base64 PNGs so they can be shown as images. */
-    const wrapper = [
-      "import sys, io, base64, json",
-      "_o, _e = sys.stdout, sys.stderr",
-      "_b = io.StringIO()",
-      "sys.stdout = _b; sys.stderr = _b",
-      "_err = None",
-      "try:",
-      '    exec(compile(_CODE, "<lab>", "exec"), {"__name__": "__main__"})',
-      "except SystemExit:",
-      "    pass",
-      "except BaseException:",
-      "    import traceback",
-      "    _err = traceback.format_exc()",
-      "_figs = []",
-      "try:",
-      "    import matplotlib",
-      '    matplotlib.use("Agg")',
-      "    import matplotlib.pyplot as _plt",
-      "    for _n in list(_plt.get_fignums()):",
-      "        _f = _plt.figure(_n)",
-      "        _buf = io.BytesIO()",
-      '        _f.savefig(_buf, format="png", dpi=110, bbox_inches="tight")',
-      "        _figs.append(base64.b64encode(_buf.getvalue()).decode())",
-      "        _plt.close(_f)",
-      '    _plt.close("all")',
-      "except Exception:",
-      "    pass",
-      "sys.stdout = _o; sys.stderr = _e",
-      '_RESULT = json.dumps({"out": _b.getvalue(), "err": _err, "figs": _figs})'
-    ].join("\n");
-
-    const src = [
-      "let py = null;",
-      "const post = (m) => self.postMessage(m);",
-      "const WRAP = " + JSON.stringify(wrapper) + ";",
-      "self.onmessage = async (e) => {",
-      "  const { code } = e.data;",
-      "  try {",
-      "    if (!py) {",
-      '      post({ type: "status", msg: "Downloading the Python runtime (~10 MB, first run only)..." });',
-      '      importScripts("' + PYODIDE_CDN + 'pyodide.js");',
-      "      py = await loadPyodide({ indexURL: \"" + PYODIDE_CDN + "\" });",
-      '      post({ type: "ready" });',
-      "    }",
-      '    post({ type: "status", msg: "Loading packages..." });',
-      "    await py.loadPackagesFromImports(code);",
-      '    post({ type: "status", msg: "Running..." });',
-      "    py.globals.set(\"_CODE\", code);",
-      "    py.runPython(WRAP);",
-      '    post({ type: "done", data: JSON.parse(py.globals.get("_RESULT")) });',
-      "  } catch (err) {",
-      '    post({ type: "error", msg: (err && err.message) ? err.message : String(err) });',
-      "  }",
-      "};"
-    ].join("\n");
-
-    labWorker = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
-
-    labWorker.onmessage = function (ev) {
-      const msg = ev.data || {};
-      if (msg.type === "status") { labSetStatus(msg.msg, "info"); return; }
-      if (msg.type === "ready") { labReady = true; labSetStatus("", "info"); labSetRunning(false); return; }
-      if (msg.type === "error") {
-        labSetRunning(false);
-        labSetStatus("Run failed", "error");
-        labAppendOut(msg.msg, "lab-console__line--error");
+    var btn = $('#confirm-delete-id');
+    if (btn) btn.addEventListener('click', function () {
+      if (!isAdmin) { showToast('Only the administrator can delete the ID card.', 'error'); return; }
+      if (!isBackendConfigured() || !STORE || typeof STORE.deleteStudent !== 'function') {
+        showToast('The editable backend is not configured.', 'error');
         return;
       }
-      if (msg.type === "done") {
-        labSetRunning(false);
-        labSetStatus("", "info");
-        const d = msg.data || {};
-        if (d.out && d.out.trim()) labAppendOut(d.out.replace(/\n$/, ""));
-        if (d.err) labAppendOut(d.err.replace(/\n$/, ""), "lab-console__line--error");
-        if (!((d.out || "").trim() || (d.err || "").trim())) labAppendOut("(no output)");
-        labAddFigures(d.figs || []);
-      }
-    };
-
-    labWorker.onerror = function (ev) {
-      labSetRunning(false);
-      labSetStatus("Python runtime unavailable", "error");
-      labAppendOut(
-        "Python could not start. This page runs Python inside your browser with " +
-        "Pyodide, which is downloaded once from a public CDN - so the very first run " +
-        "needs an internet connection. Check your connection (and any proxy or " +
-        "firewall), then press Run again.\n\n" +
-        "Once the runtime is cached, pandas, numpy, matplotlib and the rest work " +
-        "offline." +
-        ((ev && ev.message) ? "\n\nTechnical detail: " + ev.message : ""),
-        "lab-console__line--error"
-      );
-    };
-  }
-
-  function labRun() {
-    if (labBusy) return;
-    const r = labRefs();
-    if (r.figs) r.figs.innerHTML = "";
-    if (r.out) r.out.innerHTML = "";
-    labSetRunning(true);
-    labSetStatus("Starting...", "info");
-    ensureLabWorker();
-    if (r.editor) labWorker.postMessage({ code: r.editor.value });
-  }
-
-  function labStop() {
-    if (!labWorker) return;
-    /* Terminating is the only way to interrupt synchronous CPython code. */
-    labWorker.terminate();
-    labWorker = null;
-    labReady = false;
-    labSetRunning(false);
-    labSetStatus("Stopped", "warn");
-    labAppendOut("(stopped by user)", "lab-console__line--warn");
-  }
-
-  function wireCodeLab() {
-    const editor = $("#labEditor");
-    if (!editor) return;
-
-    /* Editor niceties: Tab inserts spaces, Ctrl+Enter runs, Ctrl+. stops. */
-    editor.addEventListener("keydown", function (e) {
-      if (e.key === "Tab") {
-        e.preventDefault();
-        const s = editor.selectionStart, t = editor.selectionEnd;
-        editor.value = editor.value.slice(0, s) + "    " + editor.value.slice(t);
-        editor.selectionStart = editor.selectionEnd = s + 4;
-      } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
-        e.preventDefault();
-        labRun();
-      } else if (e.key === "." && (e.ctrlKey || e.metaKey)) {
-        e.preventDefault();
-        labStop();
-      }
-    });
-
-    $("[data-lab-run]").addEventListener("click", labRun);
-    $("[data-lab-stop]").addEventListener("click", labStop);
-
-    $("[data-lab-reset]").addEventListener("click", function () {
-      const box = labRefs().editor;
-      if (box) box.value = pendingLabCode && pendingLabCode.code ? pendingLabCode.code : LAB_SAMPLES.starter;
-      toast("Editor reset");
-    });
-
-    const clearBtn = $("[data-lab-clear]");
-    if (clearBtn) {
-      clearBtn.addEventListener("click", function () {
-        pendingLabCode = null;
-        go("#/codelab");
+      STORE.deleteStudent().then(function () {
+        try { clearOverrides(); } catch (e) {}
+        idEditing = false;
+        pendingPhoto = null;
+        closeModal();
+        showToast('ID card deleted', 'success');
+        rerender();
+        fillChrome();
+      }).catch(function (err) {
+        showToast((err && err.message) ? err.message : 'Could not delete the ID card.', 'error');
       });
+    });
+  }
+
+  function wireIdCard() {
+    var card = document.getElementById('id-card');
+    if (!card) return;
+    var file = card.querySelector('#photo-file');
+
+    function enterEdit() { idEditing = true; pendingPhoto = null; rerenderIdCard(); }
+    function leaveEdit(msg) {
+      idEditing = false; pendingPhoto = null; rerenderIdCard();
+      if (msg) showToast(msg);
+    }
+    function saveEdit() {
+      if (!isAdmin) { showToast('Only the administrator can edit the ID card.', 'error'); return; }
+      var vals = {};
+      var missing = false;
+      ID_FIELDS.forEach(function (f) {
+        var inp = card.querySelector('#f-' + f[0]);
+        if (!inp) { missing = true; return; }
+        vals[f[0]] = inp.value.trim();
+      });
+      if (missing) { showToast('Something went wrong - try again', 'error'); return; }
+      if (!vals.name) { showToast('Full Name is required', 'error'); return; }
+      if (!vals.idNumber) { showToast('Student ID Number is required', 'error'); return; }
+
+      if (isBackendConfigured() && isAdmin) {
+        var base = {};
+        Object.keys((LAB && LAB.student) || {}).forEach(function (k) {
+          base[k] = (LAB.student || {})[k];
+        });
+        Object.keys(vals).forEach(function (k) { base[k] = vals[k]; });
+        if (pendingPhoto) base.photo = pendingPhoto;
+        if (typeof STORE !== 'undefined' && STORE && typeof STORE.saveStudent === 'function') {
+          STORE.saveStudent(base).then(function () {
+            leaveEdit('ID card updated');
+            fillChrome();
+          }).catch(function (err) {
+            showToast((err && err.message) ? err.message : 'Could not save the ID card.', 'error');
+          });
+          return;
+        }
+      }
+
+      var ov = loadOverrides();
+      Object.keys(vals).forEach(function (k) { ov[k] = vals[k]; });
+      if (pendingPhoto) ov.photo = pendingPhoto;
+      if (!saveOverrides(ov)) return;
+      leaveEdit('ID card updated');
+      fillChrome();
     }
 
-    $$("[data-lab-sample]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        const box = labRefs().editor;
-        if (box) box.value = LAB_SAMPLES[btn.getAttribute("data-lab-sample")] || "";
-        toast("Example loaded");
+    var edit = card.querySelector('#id-edit');
+    if (edit) edit.addEventListener('click', function () {
+      if (!isAdmin) { showToast('Only the administrator can edit the ID card.', 'error'); return; }
+      enterEdit();
+    });
+
+    var del = card.querySelector('#id-delete');
+    if (del) del.addEventListener('click', function () {
+      if (!isAdmin) { showToast('Only the administrator can delete the ID card.', 'error'); return; }
+      confirmDeleteIdCard();
+    });
+
+    var cancel = card.querySelector('#id-cancel');
+    if (cancel) cancel.addEventListener('click', function () { leaveEdit(); });
+
+    var save = card.querySelector('#id-save');
+    if (save) save.addEventListener('click', saveEdit);
+
+    var reset = card.querySelector('#id-reset');
+    if (reset) reset.addEventListener('click', function () {
+      if (!isAdmin) { showToast('Only the administrator can reset the ID card.', 'error'); return; }
+      if (isBackendConfigured() && isAdmin && STORE && typeof STORE.resetStudent === 'function') {
+        STORE.resetStudent().then(function () {
+          clearOverrides();
+          leaveEdit('ID card reset to default values');
+          fillChrome();
+        }).catch(function (err) {
+          showToast((err && err.message) ? err.message : 'Could not reset.', 'error');
+        });
+        return;
+      }
+      clearOverrides();
+      leaveEdit('ID card reset to default values');
+      fillChrome();
+    });
+
+    var photoBtn = card.querySelector('#photo-btn');
+    if (photoBtn && file) photoBtn.addEventListener('click', function () { file.click(); });
+
+    if (file) file.addEventListener('change', function () {
+      var f = file.files && file.files[0];
+      file.value = '';
+      if (!f) return;
+      if (f.size > 3 * 1024 * 1024) { showToast('Photo must be under 3 MB'); return; }
+      var fr = new FileReader();
+      fr.onload = function () {
+        pendingPhoto = fr.result;
+        var img = card.querySelector('#photo-btn img');
+        if (img) img.src = pendingPhoto;
+      };
+      fr.readAsDataURL(f);
+    });
+
+    $$('.id-input', card).forEach(function (inp) {
+      inp.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); saveEdit(); }
+        else if (ev.key === 'Escape') { ev.preventDefault(); leaveEdit(); }
       });
     });
+  }
 
-    $("[data-lab-clearout]").addEventListener("click", function () {
-      const r = labRefs();
-      if (r.out) r.out.innerHTML = "";
-      if (r.figs) r.figs.innerHTML = "";
+  /* ============================================================
+     PROFILE -- student profile and ID card
+     ============================================================ */
+  function profileView() {
+    var s = studentData();
+    var b = (LAB && LAB.brand) || {};
+    var photo = s.photo || 'assets/img/student-photo.png';
+    return '<section class="page">' +
+      crumb([{ label: 'Home', href: '#/' }, { label: 'Profile' }]) +
+      '<div class="page-head profile-head">' +
+        '<div class="profile-photo-wrap">' +
+          '<span class="profile-photo-ring"></span>' +
+          '<img class="profile-photo" src="' + esc(photo) + '" alt="Photo of ' + esc(s.name || 'student') + '" ' +
+            'onerror="this.onerror=null;this.src=\'assets/img/student-photo.png\'">' +
+        '</div>' +
+        '<div class="profile-head-txt">' +
+          '<h1>' + esc(s.name || 'Student') + '</h1>' +
+          '<p class="profile-sub">' + esc(s.profession || s.branch || 'Student') + '</p>' +
+          '<p class="muted">' + esc(b.laboratory || 'Data Science Digital Library') + ' -- ' + esc(b.subjectCode || '') + '</p>' +
+        '</div>' +
+      '</div>' +
+      idCardHTML() +
+      '<div class="det-actions"><a class="back-link big" href="#/">Back to Home</a></div>' +
+    '</section>';
+  }
+
+  function wireProfile() { wireIdCard(); }
+
+  /* ============================================================
+     RESOURCES
+     ============================================================ */
+  function resourceItems() {
+    var out = [];
+    allMaterials().forEach(function (m) {
+      out.push({
+        title: m.title,
+        description: m.description || ('Module study material with ' + (m.pages || '?') + ' pages.'),
+        category: 'Study Notes',
+        kind: 'view',
+        href: '#/material/' + m.id,
+        button: 'View'
+      });
     });
-
-    labSetRunning(false);
+    out.push({
+      title: 'Car Dataset (40 x 20)',
+      description: 'Sample CSV dataset used across the experiments.',
+      category: 'Datasets',
+      kind: 'download',
+      href: 'assets/data/car_dataset_40x20.csv',
+      button: 'Download'
+    });
+    allToolCategories().forEach(function (cat) {
+      (cat.items || []).forEach(function (t) {
+        if (t.url) {
+          out.push({
+            title: t.name + ' Documentation',
+            description: t.explanation || ('Official documentation for ' + t.name + '.'),
+            category: 'Documentation',
+            kind: 'open',
+            href: t.url,
+            button: 'Open'
+          });
+        }
+      });
+    });
+    return out;
   }
 
-  /* ---------------------------------------------------------------------
-     5. ROUTER
-     --------------------------------------------------------------------- */
-  const view = $("#view");
+  function resourcesView() {
+    var items = resourceItems();
+    var cats = [];
+    var seen = {};
+    items.forEach(function (r) {
+      if (!seen[r.category]) { seen[r.category] = true; cats.push(r.category); }
+    });
+    var blocks = cats.map(function (cat) {
+      var list = items.filter(function (r) { return r.category === cat; });
+      return '<div class="section-head"><div><h2>' + esc(cat) + '</h2>' +
+        '<p class="section-sub">' + list.length + ' resource' + (list.length === 1 ? '' : 's') + '</p></div></div>' +
+        '<div class="resource-grid">' + list.map(function (r) {
+          return '<article class="resource-card">' +
+            '<span class="resource-cat">' + esc(r.category) + '</span>' +
+            '<h3 class="resource-title">' + esc(r.title) + '</h3>' +
+            '<p class="resource-desc">' + esc(r.description) + '</p>' +
+            '<a class="resource-btn" href="' + esc(r.href) + '" ' +
+              (r.kind === 'download' ? 'download ' : '') +
+              (r.kind === 'open' || r.kind === 'download' ? 'target="_blank" rel="noopener" ' : '') +
+              '>' + esc(r.button) + '</a>' +
+          '</article>';
+        }).join('') + '</div>';
+    }).join('');
 
-  function go(hash) {
-    if (window.location.hash === hash) render();
-    else window.location.hash = hash;
+    return '<section class="page">' +
+      crumb([{ label: 'Home', href: '#/' }, { label: 'Resources' }]) +
+      '<div class="page-head">' +
+        '<h1>Resources</h1>' +
+        '<p>Study materials, notes, datasets and reference documentation used throughout the library.</p>' +
+      '</div>' +
+      (items.length ? blocks : '<div class="empty-state">No resources available yet.</div>') +
+    '</section>';
   }
 
-  function parseRoute() {
-    const raw = (window.location.hash || "#/").replace(/^#/, "");
-    const parts = raw.split("/").filter(Boolean);
-    return { name: parts[0] || "home", id: parts[1] || "", sid: parts[2] || "" };
+  /* ============================================================
+     PROJECTS
+     ============================================================ */
+  function projectTech(exp) {
+    var m = metaOf(exp);
+    if (m && Array.isArray(m.tools) && m.tools.length) return m.tools.slice();
+    return [];
   }
 
-  function findExperiment(id) {
-    return experiments.filter(function (e) { return String(e.id) === String(id); })[0] || null;
+  function projectLinks(exp) {
+    var links = [];
+    if (exp.githubLink) links.push({ label: 'View Project', href: exp.githubLink, external: true });
+    if (exp.youtubeLink) links.push({ label: 'YouTube', href: exp.youtubeLink, external: true });
+    if (exp.youtubeVideo) links.push({ label: 'Watch', href: 'https://www.youtube.com/watch?v=' + exp.youtubeVideo, external: true });
+    if (!links.length) links.push({ label: 'View Project', href: '#/experiment/' + exp.id, external: false });
+    return links;
   }
 
-  function findSection(experiment, sid) {
-    return experiment.sections.filter(function (s) {
-      return String(s.id) === String(sid) || String(s.letter) === String(sid);
-    })[0] || null;
+  function projectCardHTML(exp) {
+    var m = moduleOfExperiment(exp);
+    var techs = projectTech(exp);
+    var techHTML = techs.length
+      ? '<div class="project-tech">' + techs.map(function (name) {
+          var t = toolByName(name);
+          return '<span class="tech-chip">' +
+            (t && t.icon ? '<span class="tc-icon">' + esc(t.icon) + '</span>' : '') +
+            esc(name) + '</span>';
+        }).join('') + '</div>'
+      : '';
+    var links = projectLinks(exp);
+    var primary = links[0];
+    var extra = links.slice(1).map(function (l) {
+      return '<a class="project-link" href="' + esc(l.href) + '"' +
+        (l.external ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' + esc(l.label) + '</a>';
+    }).join('');
+    var modLabel = (m && m.id != null && m.id !== '—') ? ('Module ' + esc(m.id)) : '';
+    var preview = exp.previewVideo
+      ? '<video class="project-thumb" src="' + esc(exp.previewVideo) + '" muted playsinline preload="metadata" aria-hidden="true"></video>'
+      : '<span class="project-icon">📦</span>';
+    return '<article class="project-card">' +
+      '<div class="project-media">' + preview + '</div>' +
+      '<div class="project-body">' +
+        '<span class="project-cat">' + (modLabel ? esc(modLabel) : 'Project') + '</span>' +
+        '<h3 class="project-title">' + esc(exp.name) + '</h3>' +
+        '<p class="project-desc">' + esc(exp.summary || 'Data science project from the Digital Library.') + '</p>' +
+        techHTML +
+        '<div class="project-actions">' +
+          '<a class="project-btn" href="' + esc(primary.href) + '"' +
+            (primary.external ? ' target="_blank" rel="noopener noreferrer"' : '') + '>View Project →</a>' +
+          extra +
+        '</div>' +
+      '</div>' +
+    '</article>';
   }
 
-  function crumb(items) {
-    return '<nav class="breadcrumb">' + items.map(function (item, i) {
-      const last = i === items.length - 1;
-      const node = last || !item.href
-        ? "<span>" + esc(item.label) + "</span>"
-        : '<a href="' + esc(item.href) + '" data-link>' + ICON.arrowLeft + " " + esc(item.label) + "</a>";
-      return last ? node : node + '<span aria-hidden="true">/</span>';
-    }).join("") + "</nav>";
+  function projectsView() {
+    var list = allExperiments().slice();
+    var cards = list.length
+      ? '<div class="project-grid">' + list.map(projectCardHTML).join('') + '</div>'
+      : '<div class="empty-state">No projects yet. Experiments you add will appear here as project cards.</div>';
+    return '<section class="page">' +
+      crumb([{ label: 'Home', href: '#/' }, { label: 'Projects' }]) +
+      '<div class="page-head">' +
+        '<h1>Projects</h1>' +
+        '<p>Data science and programming projects from the Digital Library, with their technology stacks.</p>' +
+      '</div>' +
+      cards +
+    '</section>';
   }
 
-  function notFound() {
-    return (
-      '<div class="page stack">' +
-        crumb([{ label: "Home", href: "#/" }, { label: "Not found" }]) +
-        '<div class="card card--pad center stack">' +
-          '<h1 class="sec-title">That page does not exist</h1>' +
-          '<p class="sec-sub" style="margin-inline:auto">The link may be out of date, or the experiment was renamed.</p>' +
-          '<div class="center"><a class="btn btn--primary" href="#/" data-link>' + ICON.arrowLeft + " Back to the laboratory</a></div>" +
-        "</div>" +
-      "</div>"
-    );
+  /* ============================================================
+     HOME
+     ============================================================ */
+  function homeView() {
+    var b = (LAB && LAB.brand) || {};
+    var searching = !!searchQuery.trim();
+    var recent = recentExperiments(3);
+
+    var listBlock =
+      '<div class="section-head">' +
+        '<div>' +
+          '<h2 id="home-list-title">' + (searching ? 'Search Results' : 'Recently Added') + '</h2>' +
+          '<p class="section-sub" id="home-list-sub">' +
+            (searching ? 'Experiments matching your search' : 'The newest experiments in the library') + '</p>' +
+        '</div>' +
+        '<a class="btn-add" href="#/experiments"><span class="plus">≡</span> ALL EXPERIMENTS</a>' +
+      '</div>' +
+      '<div class="exp-grid" id="home-grid">' +
+        (searching
+          ? expGridHTML(filterExperiments(searchQuery), searchQuery)
+          : (recent.length ? recent.map(expCardHTML).join('')
+            : '<div class="empty-state">No experiments yet. Use “Add Experiment” to create one.</div>')) +
+      '</div>';
+
+    return '<section class="page">' +
+      '<div class="hero">' +
+        '<div class="card uni-card">' +
+          '<div class="uni-row">' +
+            '<div>' +
+              '<span class="uni-eyebrow">Data Science Laboratory</span>' +
+              '<h1 class="uni-title">' + esc(b.laboratory || 'Data Science Digital Library') + '</h1>' +
+            '</div>' +
+          '</div>' +
+          '<p class="subject-code">Subject Code: <b>' + esc(b.subjectCode || '—') + '</b></p>' +
+
+          '<div class="search-wrap">' +
+            '<div class="search-box">' +
+              '<svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">' +
+                '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>' +
+              '<input id="search" class="search-input" type="text" placeholder="Search experiments, modules, tools and libraries..." autocomplete="off" ' +
+                'role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list" aria-label="Search the library" ' +
+                'value="' + esc(searchQuery) + '">' +
+              '<button id="search-clear" class="search-clear' + (searchQuery ? ' show' : '') + '" type="button" aria-label="Clear search">×</button>' +
+            '</div>' +
+            '<ul class="suggest" id="suggest" role="listbox" aria-label="Search suggestions" hidden></ul>' +
+          '</div>' +
+          '<p class="search-hint">Search across <b>experiments</b>, <b>modules</b>, <b>tools</b> and <b>libraries</b> — try <kbd>pandas</kbd>, <kbd>module 3</kbd> or <kbd>experiment 5</kbd>.</p>' +
+
+          '<figure class="hero-3d">' +
+            '<div class="hero-3d-stage" id="hero-3d-stage">' +
+              '<img class="hero-layer hero-layer-platform" src="assets/img/hero-layer-platform.' + HERO_EXT + '" width="1400" height="788" loading="lazy" decoding="async" alt="" aria-hidden="true">' +
+              '<img class="hero-layer hero-layer-book" src="assets/img/hero-layer-book.' + HERO_EXT + '" width="1400" height="788" loading="lazy" decoding="async" alt="" aria-hidden="true">' +
+              '<img class="hero-layer hero-layer-brain" src="assets/img/hero-layer-brain.' + HERO_EXT + '" width="1400" height="788" loading="lazy" decoding="async" alt="" aria-hidden="true">' +
+              '<img class="hero-layer hero-layer-panels" src="assets/img/hero-layer-panels.' + HERO_EXT + '" width="1400" height="788" loading="lazy" decoding="async" alt="" aria-hidden="true">' +
+              '<img class="hero-layer hero-layer-particles" src="assets/img/hero-layer-particles.' + HERO_EXT + '" width="1400" height="788" loading="lazy" decoding="async" alt="" aria-hidden="true">' +
+              '<svg class="hero-rings" viewBox="0 0 1400 788" aria-hidden="true" focusable="false">' +
+                '<g class="hero-ring hero-ring-a">' +
+                  '<ellipse cx="700" cy="520" rx="330" ry="62" fill="none" stroke="rgba(34,211,238,.45)" stroke-width="1.6"/>' +
+                '</g>' +
+                '<g class="hero-ring hero-ring-b">' +
+                  '<ellipse cx="700" cy="520" rx="250" ry="46" fill="none" stroke="rgba(139,92,246,.40)" stroke-width="1.4"/>' +
+                '</g>' +
+                '<g class="hero-ring hero-ring-c">' +
+                  '<ellipse cx="700" cy="300" rx="190" ry="34" fill="none" stroke="rgba(103,232,249,.28)" stroke-width="1.2"/>' +
+                '</g>' +
+              '</svg>' +
+            '</div>' +
+            '<figcaption class="sr-only">Animated 3D scene: an open digital book floats above a holographic circular platform, ' +
+              'with a glowing AI brain, floating glass analytics dashboards, charts, metallic data cubes and connected data nodes.</figcaption>' +
+          '</figure>' +
+        '</div>' +
+
+        idCardHTML() +
+      '</div>' +
+
+      '<div class="stat-row">' +
+        statCard('Experiments', allExperiments().length, '#/experiments', '🧪') +
+        statCard('Modules', allModules().length, '#/modules', '📚') +
+        statCard('Tools &amp; Libraries', toolTotal(), '#/tools', '🧰') +
+      '</div>' +
+
+      '<div class="home-hub">' +
+        '<a class="home-hub-card" href="#/resources">' +
+          '<span class="hub-icon">📚</span>' +
+          '<span class="hub-title">Resources</span>' +
+          '<span class="hub-desc">Study materials, notes, PDFs and reference links.</span>' +
+        '</a>' +
+        '<a class="home-hub-card" href="#/projects">' +
+          '<span class="hub-icon">🗂️</span>' +
+          '<span class="hub-title">Projects</span>' +
+          '<span class="hub-desc">Data science and programming projects in cards.</span>' +
+        '</a>' +
+        '<a class="home-hub-card hub-profile" href="#/profile">' +
+          '<img class="hub-photo" src="' + esc(studentData().photo || 'assets/img/student-photo.png') + '" alt="Profile photo">' +
+          '<span class="hub-title">' + esc(studentData().name || 'Profile') + '</span>' +
+          '<span class="hub-desc">View student ID card and academic details.</span>' +
+        '</a>' +
+      '</div>' +
+
+      '<div class="quick-links">' +
+        '<a class="quick-link" href="#/experiments">🔬 <span>Browse Experiments</span></a>' +
+        '<a class="quick-link" href="#/modules">📚 <span>View Modules</span></a>' +
+        '<a class="quick-link" href="#/tools">🧰 <span>Explore Tools</span></a>' +
+        (isAdmin ? '<button class="quick-link" type="button" id="quick-add">+ <span>Add Experiment</span></button>' : '') +
+      '</div>' +
+
+      listBlock +
+    '</section>';
   }
 
-  /* ---------------------------------------------------------------------
-     PAGE 1 - MAIN LABORATORY PAGE
-     --------------------------------------------------------------------- */
-  function renderHome() {
-    const cards = experiments
-      .map(function (e, i) {
-        return (
-          '<article class="exp-card" data-exp-card="' + e.id + '" ' +
-            'style="animation-delay:' + Math.min(i * 45, 400) + 'ms" tabindex="0" role="button" ' +
-            'aria-label="Open preview of Experiment ' + e.id + ", " + esc(e.name) + '">' +
-            '<div class="exp-card__top">' +
-              '<span class="exp-card__num">' + e.id + "</span>" +
-              '<h3 class="exp-card__name">' + esc(e.name) + "</h3>" +
-            "</div>" +
-            '<p class="exp-card__tag">' + esc(e.tagline || "") + "</p>" +
-            '<div class="exp-card__foot">' +
-              '<span class="chip">' + plural(e.sections.length, "part") + "</span>" +
-              '<span class="exp-card__parts">' + e.sections.map(function (s) {
-                return "<i>" + esc(s.letter) + "</i>";
-              }).join("") + "</span>" +
-            "</div>" +
-          "</article>"
-        );
-      })
-      .join("");
-
-    return (
-      '<div class="page stack">' +
-
-        '<section class="lab-hero" id="dashboardTop">' +
-          '<div class="card univ-card">' +
-            '<h2 class="univ-card__lab">' + esc(laboratory.name) + "</h2>" +
-            '<p class="univ-card__code">Subject Code: <b>' + esc(labMeta.subjectCode) + "</b></p>" +
-            '<div class="univ-card__meta">' +
-              '<span class="chip chip--accent">' + esc(labMeta.academicYear) + "</span>" +
-              '<span class="chip">' + esc(labMeta.department) + "</span>" +
-            "</div>" +
-
-            '<div class="search" id="search">' +
-              '<div class="search__box">' +
-                '<span class="search__icon">' + ICON.search + "</span>" +
-                '<input class="search__input" id="searchInput" type="search" autocomplete="off" ' +
-                  'spellcheck="false" placeholder="Search Experiments..." aria-label="Search experiments" ' +
-                  'role="combobox" aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list">' +
-                '<button class="search__clear" id="searchClear" type="button" aria-label="Clear search">' + ICON.close + "</button>" +
-              "</div>" +
-              '<div class="ac" id="searchResults" role="listbox" aria-label="Search suggestions"></div>' +
-              '<p class="search__hint">Press <kbd>/</kbd> to search &middot; <kbd>&uarr;</kbd><kbd>&darr;</kbd> to move &middot; <kbd>Enter</kbd> to open</p>' +
-            "</div>" +
-          "</div>" +
-          studentCardHtml() +
-        "</section>" +
-
-        '<section id="catalogue">' +
-          '<div class="exp-head section-title-row">' +
-            '<h2 class="exp-head__title">Experiments: <span class="exp-head__count" id="expCount">' +
-              plural(experiments.length, "experiment") + "</span></h2>" +
-            '<span class="exp-head__spacer"></span>' +
-            '<div class="exp-head__actions">' +
-              '<button class="btn btn--sm btn--ghost" id="restoreExpBtn" type="button">Restore Defaults</button>' +
-              '<button class="btn btn--sm btn--add" id="addBtn" type="button">+ Add Experiment</button>' +
-            "</div>" +
-          "</div>" +
-          '<div class="exp-grid" id="expGrid">' + (cards || emptyStateHtml()) + "</div>" +
-        "</section>" +
-
-      "</div>"
-    );
+  function refreshHomeResults() {
+    var grid = $('#home-grid');
+    var title = $('#home-list-title');
+    var sub = $('#home-list-sub');
+    var searching = !!searchQuery.trim();
+    if (grid) {
+      if (searching) grid.innerHTML = expGridHTML(filterExperiments(searchQuery), searchQuery);
+      else {
+        var recent = recentExperiments(3);
+        grid.innerHTML = recent.length ? recent.map(expCardHTML).join('')
+          : '<div class="empty-state">No experiments yet. Use “Add Experiment” to create one.</div>';
+      }
+    }
+    if (title) title.textContent = searching ? 'Search Results' : 'Recently Added';
+    if (sub) sub.textContent = searching ? 'Experiments matching your search' : 'The newest experiments in the library';
   }
 
-  function emptyStateHtml() {
-    return (
-      '<div class="empty-state">' +
-        ICON.search +
-        "<h3>No experiments match your search</h3>" +
-        '<p class="muted">Try a different keyword, or clear the search box to see all ' + plural(experiments.length, "experiment") + ".</p>" +
-      "</div>"
-    );
+  function renderSuggest() {
+    var input = $('#search');
+    var suggest = $('#suggest');
+    if (!input || !suggest) return;
+    var q = searchQuery.trim();
+    if (!q) {
+      suggest.hidden = true; suggest.innerHTML = ''; suggestIndex = -1;
+      input.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    var res = searchAll(q);
+    var nq = normaliseQuery(q);
+    var rows = [];
+    if (res) {
+      res.experiments.slice(0, 5).forEach(function (e) {
+        rows.push('<li class="suggest-item" role="option" data-nav="experiment" data-id="' + esc(e.id) + '">' +
+          '<span class="s-num">EXP ' + esc(e.id) + '</span>' +
+          '<span class="s-name">' + highlightMatch(e.name, nq) + '</span>' +
+          '<span class="s-kind">Experiment</span></li>');
+      });
+      res.modules.slice(0, 3).forEach(function (m) {
+        rows.push('<li class="suggest-item" role="option" data-nav="module" data-id="' + esc(m.id) + '">' +
+          '<span class="s-num">MOD ' + esc(m.id) + '</span>' +
+          '<span class="s-name">' + highlightMatch(m.title, nq) + '</span>' +
+          '<span class="s-kind">Module</span></li>');
+      });
+      res.tools.slice(0, 6).forEach(function (r) {
+        rows.push('<li class="suggest-item" role="option" data-nav="tool" data-id="' + esc(slug(r.tool.name)) + '">' +
+          '<span class="s-num">TOOL</span>' +
+          '<span class="s-name">' + highlightMatch(r.tool.name, nq) + '</span>' +
+          '<span class="s-kind">' + esc(r.category) + '</span></li>');
+      });
+    }
+    suggest.innerHTML = rows.length ? rows.join('') : '<li class="suggest-empty">No match for “' + esc(q) + '”</li>';
+    suggest.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
   }
 
   function wireHome() {
-    const grid = $("#expGrid");
-    const input = $("#searchInput");
-    const results = $("#searchResults");
-    const wrapper = $("#search");
-    const addBtn = $("#addBtn");
-    const restoreBtn = $("#restoreExpBtn");
-    let activeIndex = -1;
-    let visible = experiments.slice();
+    var input = $('#search');
+    var suggest = $('#suggest');
+    var clear = $('#search-clear');
+    if (!input) return;
 
-    /* ---- "+ Add Experiment" opens a blank form ---- */
-    if (addBtn) addBtn.addEventListener("click", function () { openExpEditor(null, addBtn); });
+    function refresh() {
+      if (clear) clear.classList.toggle('show', searchQuery.length > 0);
+      suggestIndex = -1;
+      renderSuggest();
+      refreshHomeResults();
+    }
 
-    /* ---- "Restore Defaults" puts the built-in list back ---- */
-    if (restoreBtn) restoreBtn.addEventListener("click", function () {
-      const store = expStore();
-      const changed = Object.keys(store.edits).length + store.deleted.length;
-      if (!changed) {
-        toast("The built-in experiments already match the default list");
-        return;
+    input.addEventListener('input', function () { searchQuery = input.value; refresh(); });
+
+    input.addEventListener('keydown', function (ev) {
+      var items = $$('.suggest-item', suggest);
+      if (ev.key === 'ArrowDown' && items.length) {
+        ev.preventDefault();
+        suggestIndex = (suggestIndex + 1) % items.length;
+        renderSuggest();
+      } else if (ev.key === 'ArrowUp' && items.length) {
+        ev.preventDefault();
+        suggestIndex = suggestIndex <= 0 ? items.length - 1 : suggestIndex - 1;
+        renderSuggest();
+      } else if (ev.key === 'Enter') {
+        var pick = suggestIndex >= 0 ? items[suggestIndex] : items[0];
+        if (pick) { ev.preventDefault(); goSuggestion(pick); }
+      } else if (ev.key === 'Escape') {
+        suggest.hidden = true; suggestIndex = -1;
+        input.setAttribute('aria-expanded', 'false');
       }
-      confirmDialog({
-        title: "Restore default experiments?",
-        message: "Every change made to the built-in experiments, and every built-in experiment you deleted, will be discarded and replaced with the original list from data.js. Experiments you added are kept.",
-        okLabel: "Restore defaults"
-      }).then(function (ok) {
-        if (!ok) return;
-        const stored = restoreDefaultExperiments();
-        render();
-        toast(stored ? "Default experiments restored" : "Restored for this session only - browser storage is unavailable");
+    });
+
+    if (clear) clear.addEventListener('click', function () {
+      searchQuery = ''; input.value = ''; refresh(); input.focus();
+    });
+
+    if (suggest) suggest.addEventListener('click', function (ev) {
+      var li = ev.target.closest('.suggest-item');
+      if (li) goSuggestion(li);
+    });
+
+    wireIdCard();
+  }
+
+  function goSuggestion(li) {
+    var nav = li.getAttribute('data-nav');
+    var id = li.getAttribute('data-id');
+    if (nav === 'experiment') location.hash = '#/experiment/' + id;
+    else if (nav === 'module') location.hash = '#/module/' + id;
+    else if (nav === 'tool') location.hash = '#/tools/' + id;
+  }
+
+  /* ============================================================
+     EXPERIMENTS — all experiments grouped by module
+     ============================================================ */
+  function groupedExperimentsHTML(list) {
+    if (!list.length) return '<div class="empty-state">No experiments yet.</div>';
+    var used = {}, html = '';
+    allModules().forEach(function (m) {
+      var exps = experimentsOfModule(m).filter(function (e) { return list.indexOf(e) !== -1; });
+      if (!exps.length) return;
+      exps.forEach(function (e) { used[e.id] = true; });
+      html += '<div class="module-block">' +
+        '<div class="module-block-head"><span class="module-num">Module ' + esc(m.id) + '</span>' +
+          '<h2>' + esc(m.title) + '</h2></div>' +
+        '<p class="module-block-desc">' + esc(m.description) + '</p>' +
+        '<div class="exp-grid">' + exps.map(expCardHTML).join('') + '</div>' +
+      '</div>';
+    });
+    var leftovers = list.filter(function (e) { return !used[e.id]; });
+    if (leftovers.length) {
+      html += '<div class="module-block"><div class="module-block-head"><h2>Other Experiments</h2></div>' +
+        '<div class="exp-grid">' + leftovers.map(expCardHTML).join('') + '</div></div>';
+    }
+    return html;
+  }
+
+  function filteredExperiments() {
+    var list = filterExperiments(expSearch);
+    if (String(expModuleFilter) !== 'all') {
+      list = list.filter(function (e) { return String(moduleOfExperiment(e).id) === String(expModuleFilter); });
+    }
+    return list;
+  }
+
+  function renderExperimentsGrid() {
+    var grid = $('#exp-grid');
+    if (!grid) return;
+    var list = filteredExperiments();
+    grid.innerHTML = list.length ? list.map(expCardHTML).join('')
+      : '<div class="empty-state">No experiment matches. Try another keyword or filter, or add a new experiment.</div>';
+    var cnt = $('#exp-count');
+    if (cnt) cnt.textContent = list.length + ' experiment' + (list.length === 1 ? '' : 's');
+  }
+
+  function experimentsView() {
+    var chips = ['<button class="filter-chip' + (String(expModuleFilter) === 'all' ? ' on' : '') +
+      '" data-mod="all" type="button">All modules</button>'];
+    allModules().forEach(function (m) {
+      chips.push('<button class="filter-chip' + (String(expModuleFilter) === String(m.id) ? ' on' : '') +
+        '" data-mod="' + esc(m.id) + '" type="button">Module ' + esc(m.id) + '</button>');
+    });
+
+    return '<section class="page">' +
+      crumb([{ label: 'Home', href: '#/' }, { label: 'Experiments' }]) +
+      '<div class="page-head page-head-row">' +
+        '<div>' +
+          '<h1>Experiments</h1>' +
+          '<p>All experiments in the library. Add, edit or delete them — your changes are saved in this browser.</p>' +
+        '</div>' +
+        (isAdmin ? '<button class="btn-add" id="add-experiment" type="button"><span class="plus">+</span> Add Experiment</button>' : '') +
+      '</div>' +
+      '<div class="exp-toolbar">' +
+        '<div class="search-box compact">' +
+          '<svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">' +
+            '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>' +
+          '<input id="exp-search" class="search-input" type="text" placeholder="Search experiments by name, number or topic..." ' +
+            'value="' + esc(expSearch) + '" autocomplete="off" aria-label="Search experiments">' +
+          '<button id="exp-search-clear" class="search-clear' + (expSearch ? ' show' : '') + '" type="button" aria-label="Clear search">×</button>' +
+        '</div>' +
+        '<div class="filter-chips">' + chips.join('') + '</div>' +
+      '</div>' +
+      '<p class="exp-count" id="exp-count"></p>' +
+      '<div class="exp-grid" id="exp-grid"></div>' +
+      (isAdmin ? '<div class="exp-foot"><button class="btn-reset big" id="reset-data" type="button">R Reset all experiments to defaults</button></div>' : '') +
+    '</section>';
+  }
+
+  function wireExperiments() {
+    renderExperimentsGrid();
+
+    var input = $('#exp-search');
+    var clear = $('#exp-search-clear');
+    if (input) input.addEventListener('input', function () {
+      expSearch = input.value;
+      if (clear) clear.classList.toggle('show', expSearch.length > 0);
+      renderExperimentsGrid();
+    });
+    if (clear) clear.addEventListener('click', function () {
+      expSearch = ''; input.value = ''; clear.classList.remove('show');
+      renderExperimentsGrid(); input.focus();
+    });
+
+    $$('.exp-toolbar .filter-chip[data-mod]').forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        expModuleFilter = chip.getAttribute('data-mod');
+        $$('.exp-toolbar .filter-chip[data-mod]').forEach(function (c) { c.classList.toggle('on', c === chip); });
+        renderExperimentsGrid();
+      });
+    });
+  }
+
+  /* ============================================================
+     EXPERIMENT — detailed view
+     ============================================================ */
+  /* ---------------- learning content (assets/js/learn.js) ---------------- */
+  function learnOf(exp) {
+    var all = (window.LAB_LEARN || {});
+    return all[String(exp.id)] || {};
+  }
+
+  function learnFixed(exp, letter) {
+    var all = (window.LAB_LEARN || {});
+    var fixed = all.fixedCode || {};
+    return fixed[String(exp.id) + '-' + String(letter)] || null;
+  }
+
+  function learnNotes(exp, letter) {
+    var notes = learnOf(exp).notes || [];
+    for (var i = 0; i < notes.length; i++) {
+      if (String(notes[i].section) === String(letter)) return notes[i].text;
+    }
+    return '';
+  }
+
+  /* ---------------- experiment video tutorial ---------------- */
+  function videoPanelHTML(exp) {
+    var learn = learnOf(exp);
+    var tut = learn.tutorial || {};
+    var out = '';
+
+    out += '<div class="card det-panel video-tutorial">' +
+      '<h3><span class="h-icon">▶</span>Video Tutorial</h3>' +
+      '<p class="muted">Watch the recorded walkthrough of this experiment, then use the search link below for more ' +
+        'tutorials from other channels.</p>';
+
+    if (exp.previewVideo) {
+      out += '<div class="vt-item">' +
+        '<div class="vt-meta"><b>Experiment ' + esc(exp.id) + ' — overview walkthrough</b>' +
+          '<span class="vt-source">Source: MBU Data Science Laboratory (recorded in this project)</span></div>' +
+        '<video class="vt-video" controls preload="none" playsinline ' +
+          'src="' + esc(exp.previewVideo) + '" ' +
+          'aria-label="Recorded walkthrough of experiment ' + esc(exp.id) + '"></video>' +
+      '</div>';
+    }
+
+    exp.sections.forEach(function (sec) {
+      if (!sec.video) return;
+      var note = learnNotes(exp, sec.letter);
+      out += '<div class="vt-item">' +
+        '<div class="vt-meta"><b>Section ' + esc(sec.letter) + ' — ' + esc(sec.title || 'walkthrough') + '</b>' +
+          '<span class="vt-source">Source: MBU Data Science Laboratory (recorded in this project)</span>' +
+          (note ? '<span class="vt-desc">' + esc(note) + '</span>' : '') +
+        '</div>' +
+        '<video class="vt-video" controls preload="none" playsinline ' +
+          'src="' + esc(sec.video) + '" ' +
+          'aria-label="Recorded walkthrough of section ' + esc(sec.letter) + ' of experiment ' + esc(exp.id) + '"></video>' +
+      '</div>';
+    });
+
+    var hasLocal = !!exp.previewVideo || exp.sections.some(function (s) { return !!s.video; });
+    if (!hasLocal) {
+      out += '<div class="vt-empty">' +
+        '<b>No recorded video exists in this project for this experiment.</b>' +
+        '<p class="muted">The experiment files contain the complete source code, but no screen recording has been added ' +
+          'to assets/video yet. Use the search link below to find a matching tutorial, and record your own run in the ' +
+          'Code &amp; Run tab.</p>' +
+      '</div>';
+    }
+
+    if (tut.searchQuery) {
+      var q = encodeURIComponent(tut.searchQuery);
+      out += '<p class="vt-search">' +
+        '<a class="btn-view vt-search-link" href="https://www.youtube.com/results?search_query=' + q + '" ' +
+          'target="_blank" rel="noopener noreferrer">Find a matching tutorial on YouTube ↗</a>' +
+        '<span class="muted vt-search-note">' + esc(tut.note || '') + '</span>' +
+      '</p>';
+    }
+
+    out += '</div>';
+    return out;
+  }
+
+  /* ---------------- code lab (editable editor + console) ---------------- */
+  function labEditorHTML(exp, sec) {
+    var letter = esc(sec.letter);
+    var fixed = learnFixed(exp, sec.letter);
+    var original = sec.code || '';
+    var knownIssue = fixed
+      ? '<p class="lab-warn">Heads up: the stored snippet for this section contains prose or stray comment markers, so it ' +
+        'cannot be executed as it stands. The original text is kept below; “Load Runnable Version” swaps in a corrected, ' +
+        'runnable version of the same program.</p>'
+      : '';
+
+    return '<div class="code-card det-code lab-card" data-lab="' + letter + '">' +
+      '<div class="code-head">' +
+        '<span class="code-title">Section ' + letter + '</span>' +
+        '<span class="sec-code-title">' + esc(sec.title || '') + '</span>' +
+        '<span class="spacer"></span>' +
+        '<button class="run-btn" type="button" data-run-sec="' + letter + '"><span class="run-ico">▶</span> Run</button>' +
+        '<button class="copy-btn" type="button" data-copy-sec="' + letter + '">Copy Code</button>' +
+        '<button class="lab-btn" type="button" data-reset-sec="' + letter + '">↺ Reset Code</button>' +
+        '<button class="lab-btn" type="button" data-clear-sec="' + letter + '">Clear Output</button>' +
+        '<a class="watch-btn" href="#/experiment/' + esc(exp.id) + '/section/' + letter + '">Watch</a>' +
+      '</div>' +
+      knownIssue +
+      '<div class="lab-editor" data-editor="' + letter + '">' +
+        '<pre class="lab-highlight" aria-hidden="true">' + highlightPython(original) + '\n</pre>' +
+        '<textarea class="lab-code" id="lab-code-' + letter + '" spellcheck="false" autocapitalize="off" ' +
+          'autocomplete="off" aria-label="Editable Python source code for section ' + letter + '">' +
+          esc(original) + '</textarea>' +
+      '</div>' +
+      '<div class="lab-io">' +
+        '<div class="lab-stdin">' +
+          '<label for="lab-stdin-' + letter + '">Standard input <span class="muted">(one value per line, only used when the program calls input())</span></label>' +
+          '<textarea id="lab-stdin-' + letter + '" class="lab-stdin-box" rows="3" spellcheck="false" ' +
+            'placeholder="e.g. 10&#10;20"></textarea>' +
+        '</div>' +
+        '<div class="lab-actions">' +
+          (fixed ? '<button class="lab-btn" type="button" data-fixed-sec="' + letter + '">Load Runnable Version</button>' : '') +
+          '<button class="lab-btn" type="button" data-example-sec="' + letter + '">Load Example</button>' +
+          '<span class="lab-runtime muted">Runs in your browser with real CPython (Pyodide) — nothing is sent to a server.</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="run-output" id="run-' + esc(exp.id) + '-' + letter + '" hidden></div>' +
+    '</div>';
+  }
+
+  function labPanelsHTML(exp) {
+    var learn = learnOf(exp);
+    var panels = '';
+
+    exp.sections.forEach(function (sec) {
+      panels += labEditorHTML(exp, sec);
+    });
+
+    if (learn.sampleInput) {
+      panels += '<div class="card det-panel lab-sample">' +
+        '<h3><span class="h-icon">⌨</span>Sample input</h3>' +
+        '<pre class="lab-sample-box">' + esc(learn.sampleInput) + '</pre>' +
+      '</div>';
+    }
+
+    return panels;
+  }
+
+  /* ---------------- overview panels ---------------- */
+  function overviewPanelsHTML(exp) {
+    var m = moduleOfExperiment(exp);
+    var meta = metaOf(exp);
+    var learn = learnOf(exp);
+    var tools = meta.tools || [];
+    var out = '';
+
+    var toolChips = tools.length
+      ? tools.map(function (name) {
+          var t = toolByName(name);
+          var href = t ? '#/tools/' + slug(t.name) : '#/tools';
+          return '<a class="tool-chip" href="' + esc(href) + '">' +
+            (t && t.icon ? '<span class="tc-icon">' + esc(t.icon) + '</span>' : '') + esc(name) + '</a>';
+        }).join('')
+      : '<span class="muted">Not specified</span>';
+
+    var procedure = (meta.procedure || []).length
+      ? '<ol class="proc-list">' + meta.procedure.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('')
+      : '<p class="muted">No procedure recorded.</p>';
+
+    var expected = (meta.expectedOutput || []).length
+      ? '<ul class="bullet-list">' + meta.expectedOutput.map(function (o) { return '<li>' + esc(o) + '</li>'; }).join('')
+      : '<p class="muted">No expected output recorded.</p>';
+
+    out += '<div class="det-grid">' +
+      '<div class="card det-panel"><h3><span class="h-icon">🎯</span>Aim</h3><p>' + esc(meta.aim || exp.summary) + '</p></div>' +
+      '<div class="card det-panel"><h3><span class="h-icon">📝</span>Description</h3><p>' + esc(meta.description || exp.summary) + '</p></div>' +
+      '<div class="card det-panel"><h3><span class="h-icon">🧰</span>Required Software &amp; Libraries</h3><div class="det-tools">' + toolChips + '</div></div>' +
+      '<div class="card det-panel"><h3><span class="h-icon">📋</span>Procedure</h3>' + procedure + '</div>' +
+    '</div>';
+
+    if ((learn.objectives || []).length) {
+      out += '<div class="card det-panel">' +
+        '<h3><span class="h-icon">🎓</span>Learning objectives</h3>' +
+        '<ul class="bullet-list">' + learn.objectives.map(function (o) { return '<li>' + esc(o) + '</li>'; }).join('') + '</ul>' +
+      '</div>';
+    }
+
+    if (learn.theory) {
+      out += '<div class="card det-panel">' +
+        '<h3><span class="h-icon">📘</span>Theory and concept</h3>' +
+        '<p class="pre-wrap">' + esc(learn.theory) + '</p>' +
+      '</div>';
+    }
+
+    if ((learn.algorithm || []).length) {
+      out += '<div class="card det-panel">' +
+        '<h3><span class="h-icon">🧮</span>Algorithm</h3>' +
+        '<ol class="proc-list">' + learn.algorithm.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ol>' +
+      '</div>';
+    }
+
+    if (learn.flowchart) {
+      out += '<div class="card det-panel">' +
+        '<h3><span class="h-icon">🔀</span>Logic diagram</h3>' +
+        '<pre class="lab-flow">' + esc(learn.flowchart) + '</pre>' +
+      '</div>';
+    }
+
+    if ((learn.notes || []).length) {
+      out += '<div class="card det-panel">' +
+        '<h3><span class="h-icon">🔍</span>What the code does, section by section</h3>' +
+        '<ul class="bullet-list">' + learn.notes.map(function (n) {
+          return '<li><b>Section ' + esc(n.section) + ':</b> ' + esc(n.text) + '</li>';
+        }).join('') + '</ul>' +
+      '</div>';
+    }
+
+    if ((learn.troubleshooting || []).length) {
+      out += '<div class="card det-panel">' +
+        '<h3><span class="h-icon">🛠</span>Common errors and troubleshooting</h3>' +
+        '<dl class="trouble-list">' + learn.troubleshooting.map(function (t) {
+          return '<dt>' + esc(t.problem) + '</dt><dd>' + esc(t.fix) + '</dd>';
+        }).join('') + '</dl>' +
+      '</div>';
+    }
+
+    out += '<div class="det-grid det-grid-2">' +
+      '<div class="card det-panel"><h3><span class="h-icon">▶</span>Sample input &amp; expected output</h3>' + expected + '</div>' +
+      '<div class="card det-panel"><h3><span class="h-icon">✅</span>Result / conclusion</h3><p>' + esc(meta.result || '') + '</p></div>' +
+    '</div>';
+
+    if ((learn.viva || []).length) {
+      out += '<div class="card det-panel">' +
+        '<h3><span class="h-icon">❓</span>Viva questions with answers</h3>' +
+        '<ol class="viva-list">' + learn.viva.map(function (v) {
+          return '<li><b>' + esc(v.q) + '</b><span>' + esc(v.a) + '</span></li>';
+        }).join('') + '</ol>' +
+      '</div>';
+    }
+
+    var relatedIds = learn.related || [];
+    var relatedHTML = '';
+    if (relatedIds.length) {
+      relatedHTML = relatedIds.map(function (id) {
+        var r = getExperiment(id);
+        if (!r) return '';
+        return '<a class="related-card" href="#/experiment/' + esc(r.id) + '">' +
+          '<span class="rel-num">Experiment ' + esc(r.id) + '</span>' +
+          '<span class="rel-name">' + esc(r.name) + '</span>' +
+        '</a>';
+      }).join('');
+    }
+    if (relatedHTML) {
+      out += '<div class="card det-panel">' +
+        '<h3><span class="h-icon">🔗</span>Related experiments &amp; modules</h3>' +
+        '<div class="related-grid">' + relatedHTML +
+          '<a class="related-card" href="#/module/' + esc(m.id) + '">' +
+            '<span class="rel-num">Module ' + esc(m.id) + '</span>' +
+            '<span class="rel-name">' + esc(m.title) + '</span>' +
+          '</a>' +
+        '</div>' +
+      '</div>';
+    }
+
+    return out;
+  }
+
+  function detailView(exp) {
+    var m = moduleOfExperiment(exp);
+    var list = allExperiments().slice().sort(function (a, b) { return Number(a.id) - Number(b.id); });
+    var pos = 0;
+    for (var i = 0; i < list.length; i++) if (String(list[i].id) === String(exp.id)) pos = i;
+    var prev = list[pos - 1];
+    var next = list[pos + 1];
+
+    var navHTML = '<div class="exp-pager">';
+    if (prev) {
+      navHTML += '<a class="pager-link prev" href="#/experiment/' + esc(prev.id) + '">' +
+        '<span class="pager-dir">← Previous experiment</span>' +
+        '<span class="pager-name">' + esc(prev.name) + '</span></a>';
+    } else {
+      navHTML += '<span class="pager-link is-empty"></span>';
+    }
+    if (next) {
+      navHTML += '<a class="pager-link next" href="#/experiment/' + esc(next.id) + '">' +
+        '<span class="pager-dir">Next experiment →</span>' +
+        '<span class="pager-name">' + esc(next.name) + '</span></a>';
+    }
+    navHTML += '</div>';
+
+    return '<section class="page">' +
+      crumb([{ label: 'Experiments', href: '#/experiments' }, { label: 'Experiment ' + exp.id }]) +
+
+      '<div class="det-hero">' +
+        '<div class="card video-card det-video-card">' +
+          '<div class="video-slot" id="detail-video" tabindex="0" aria-label="Experiment preview video"></div>' +
+        '</div>' +
+        '<div class="det-head">' +
+          '<span class="tag">Experiment ' + esc(exp.id) + '</span>' +
+          '<h1>' + esc(exp.name) + '</h1>' +
+          '<div class="det-tags">' +
+            (String(m.id) !== '—' ? '<span class="det-tag">Module ' + esc(m.id) + ' · ' + esc(m.title) + '</span>' : '') +
+            '<span class="det-tag">' + exp.sections.length + ' sections</span>' +
+            '<span class="det-tag">Python</span>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="lab-tabs" role="tablist" aria-label="Experiment sections">' +
+        '<button class="lab-tab is-active" role="tab" type="button" data-tab="overview" ' +
+          'aria-selected="true" aria-controls="lab-panel-overview" id="lab-tab-overview">Overview</button>' +
+        '<button class="lab-tab" role="tab" type="button" data-tab="code" ' +
+          'aria-selected="false" aria-controls="lab-panel-code" id="lab-tab-code">Code &amp; Run</button>' +
+        '<button class="lab-tab" role="tab" type="button" data-tab="video" ' +
+          'aria-selected="false" aria-controls="lab-panel-video" id="lab-tab-video">Video Tutorial</button>' +
+      '</div>' +
+
+      '<div class="lab-panel is-active" role="tabpanel" id="lab-panel-overview" aria-labelledby="lab-tab-overview" ' +
+        'data-panel="overview">' +
+        overviewPanelsHTML(exp) +
+      '</div>' +
+
+      '<div class="lab-panel" role="tabpanel" id="lab-panel-code" aria-labelledby="lab-tab-code" data-panel="code" hidden>' +
+        '<div class="section-head"><h2>Code &amp; Run</h2>' +
+          '<p class="section-sub">Every section of Experiment ' + esc(exp.id) + ' with an editable editor, ' +
+            'standard input and a live console. CPython runs in your browser — nothing is sent to a server.</p></div>' +
+        labPanelsHTML(exp) +
+      '</div>' +
+
+      '<div class="lab-panel" role="tabpanel" id="lab-panel-video" aria-labelledby="lab-tab-video" data-panel="video" hidden>' +
+        '<div class="section-head"><h2>Video Tutorial</h2>' +
+          '<p class="section-sub">Recorded walkthroughs of this experiment and a link to further tutorials.</p></div>' +
+        videoPanelHTML(exp) +
+      '</div>' +
+
+      navHTML +
+
+      '<div class="det-actions">' +
+        '<a class="back-link big" href="#/experiments">← Back to Experiments</a>' +
+        '<a class="back-link big" href="#/module/' + esc(m.id) + '">View Module ' + esc(m.id) + ' →</a>' +
+        (isAdmin ? '<button class="btn-add" type="button" data-act="edit" data-exp="' + esc(exp.id) + '">Edit Experiment</button>' : '') +
+        (isAdmin ? '<button class="btn-danger big" type="button" data-act="delete" data-exp="' + esc(exp.id) + '">Delete</button>' : '') +
+      '</div>' +
+    '</section>';
+  }
+
+  function wireDetail(exp) {
+    mountHoverVideo($('#detail-video'), exp.previewVideo);
+
+    /* ---- tabs: Overview / Code & Run / Video Tutorial ---- */
+    var tabs = $$('.lab-tab');
+    function activateTab(name) {
+      tabs.forEach(function (t) {
+        var on = t.getAttribute('data-tab') === name;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      $$('.lab-panel').forEach(function (p) {
+        var on = p.getAttribute('data-panel') === name;
+        p.classList.toggle('is-active', on);
+        p.hidden = !on;
+      });
+    }
+    tabs.forEach(function (t) {
+      t.addEventListener('click', function () { activateTab(t.getAttribute('data-tab')); });
+      t.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
+        ev.preventDefault();
+        var i = tabs.indexOf(t);
+        var next = (i + (ev.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+        tabs[next].focus();
+        activateTab(tabs[next].getAttribute('data-tab'));
       });
     });
 
-    /* ---- opening a specific experiment ---- */
-    function openExperiment(id) {
-      closeList();
-      go("#/experiment/" + id);
+    /* ---- code lab: editors, highlight sync, run, reset, stdin ---- */
+    function editorFor(letter) { return document.getElementById('lab-code-' + letter); }
+    function highlightFor(letter) {
+      var wrap = document.querySelector('.lab-editor[data-editor="' + letter + '"]');
+      return wrap ? wrap.querySelector('.lab-highlight') : null;
+    }
+    function syncHighlight(letter) {
+      var ta = editorFor(letter);
+      var pre = highlightFor(letter);
+      if (!ta || !pre) return;
+      pre.innerHTML = highlightPython(ta.value) + '\n';
+      pre.scrollTop = ta.scrollTop;
+      pre.scrollLeft = ta.scrollLeft;
     }
 
-    $$("[data-exp-card]", grid).forEach(function (card) {
-      card.addEventListener("click", function () { openExperiment(card.getAttribute("data-exp-card")); });
-      card.addEventListener("keydown", function (event) {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          openExperiment(card.getAttribute("data-exp-card"));
+    $$('.lab-editor[data-editor]').forEach(function (wrap) {
+      var letter = wrap.getAttribute('data-editor');
+      var ta = wrap.querySelector('.lab-code');
+      if (!ta) return;
+      ta.addEventListener('input', function () { syncHighlight(letter); });
+      ta.addEventListener('scroll', function () {
+        var pre = highlightFor(letter);
+        if (pre) { pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; }
+      });
+      ta.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Tab') {
+          ev.preventDefault();
+          var s = ta.selectionStart, e = ta.selectionEnd;
+          ta.value = ta.value.slice(0, s) + '    ' + ta.value.slice(e);
+          ta.selectionStart = ta.selectionEnd = s + 4;
+          syncHighlight(letter);
         }
       });
     });
 
-    /* ---- search + autocomplete ----
-       Matches the experiment name first, but also the tagline, the summary
-       and the part titles, so searching for a library such as "pandas" or a
-       technique such as "multiindex" finds the right experiment even when
-       those words never appear in its title. */
-    function haystack(e) {
-      if (e.__hay) return e.__hay;
-      const parts = [e.name, e.tagline, e.summary, e.objective, e.output, e.sourcePath, (e.tools || []).join(" ")];
-      (e.sections || []).forEach(function (s) {
-        parts.push(s.title);
-        /* The full source is indexed too so a student can find the part that
-           actually calls a library, e.g. searching "scipy" or "numpy".
-           The whole corpus is only a few tens of kB, so this stays cheap. */
-        if (s.code) parts.push(s.code);
+    $$('.copy-btn[data-copy-sec]').forEach(function (btn) {
+      var letter = btn.getAttribute('data-copy-sec');
+      var ta = editorFor(letter);
+      var sec = getSection(exp, letter);
+      if (!ta && !sec) return;
+      btn.addEventListener('click', function () {
+        copyText(ta ? ta.value : (sec.code || ''), btn);
       });
-      e.__hay = parts.join(" \u0001 ").toLowerCase();
-      return e.__hay;
-    }
+    });
 
-    function matches(query) {
-      const q = query.trim().toLowerCase();
-      if (!q) return experiments.slice();
-      return experiments.filter(function (e) {
-        return haystack(e).indexOf(q) !== -1;
-      });
-    }
-
-    function paintCards(query) {
-      visible = matches(query);
-      const q = query.trim();
-
-      if (!visible.length) {
-        grid.innerHTML = emptyStateHtml();
-        $("#expCount").textContent = "0 results";
-        return;
-      }
-
-      grid.innerHTML = visible
-        .map(function (e) {
-          return (
-            '<article class="exp-card" data-exp-card="' + e.id + '" tabindex="0" role="button" ' +
-              'aria-label="Open preview of Experiment ' + e.id + ", " + esc(e.name) + '">' +
-              '<div class="exp-card__top">' +
-                '<span class="exp-card__num">' + e.id + "</span>" +
-                "<h3 class=\"exp-card__name\">" + highlightMatch(e.name, q) + "</h3>" +
-              "</div>" +
-              '<p class="exp-card__tag">' + esc(e.tagline || "") + "</p>" +
-              '<div class="exp-card__foot">' +
-                '<span class="chip">' + plural(e.sections.length, "part") + "</span>" +
-                '<span class="exp-card__parts">' + e.sections.map(function (s) {
-                  return "<i>" + esc(s.letter) + "</i>";
-                }).join("") + "</span>" +
-              "</div>" +
-            "</article>"
-          );
-        })
-        .join("");
-
-      $$("[data-exp-card]", grid).forEach(function (card) {
-        card.addEventListener("click", function () { openExperiment(card.getAttribute("data-exp-card")); });
-        card.addEventListener("keydown", function (event) {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            openExperiment(card.getAttribute("data-exp-card"));
-          }
+    $$('.run-btn[data-run-sec]').forEach(function (btn) {
+      var letter = btn.getAttribute('data-run-sec');
+      var sec = getSection(exp, letter);
+      var host = document.getElementById('run-' + exp.id + '-' + letter);
+      var ta = editorFor(letter);
+      var stdin = document.getElementById('lab-stdin-' + letter);
+      if (!sec || !host) return;
+      btn.addEventListener('click', function () {
+        if (!window.DS_Runner) { showToast('The Python runtime is not available in this browser.'); return; }
+        var code = ta ? ta.value : (sec.code || '');
+        window.DS_Runner.run(code, host, btn, {
+          stdin: stdin ? stdin.value : '',
+          timeoutMs: 25000
         });
       });
+    });
 
-      $("#expCount").textContent = q
-        ? visible.length + " of " + experiments.length
-        : plural(experiments.length, "experiment");
+    $$('[data-reset-sec]').forEach(function (btn) {
+      var letter = btn.getAttribute('data-reset-sec');
+      var sec = getSection(exp, letter);
+      var ta = editorFor(letter);
+      if (!ta || !sec) return;
+      btn.addEventListener('click', function () {
+        ta.value = sec.code || '';
+        syncHighlight(letter);
+        showToast('Section ' + letter + ' restored to the original source');
+      });
+    });
+
+    $$('[data-clear-sec]').forEach(function (btn) {
+      var letter = btn.getAttribute('data-clear-sec');
+      var host = document.getElementById('run-' + exp.id + '-' + letter);
+      if (!host) return;
+      btn.addEventListener('click', function () {
+        host.hidden = true;
+        host.innerHTML = '';
+      });
+    });
+
+    $$('[data-fixed-sec]').forEach(function (btn) {
+      var letter = btn.getAttribute('data-fixed-sec');
+      var fixed = learnFixed(exp, letter);
+      var ta = editorFor(letter);
+      if (!fixed || !ta) return;
+      btn.addEventListener('click', function () {
+        ta.value = fixed;
+        syncHighlight(letter);
+        showToast('Runnable version loaded for section ' + letter);
+      });
+    });
+
+    $$('[data-example-sec]').forEach(function (btn) {
+      var letter = btn.getAttribute('data-example-sec');
+      var sec = getSection(exp, letter);
+      var ta = editorFor(letter);
+      var stdin = document.getElementById('lab-stdin-' + letter);
+      var learn = learnOf(exp);
+      if (!ta) return;
+      btn.addEventListener('click', function () {
+        ta.value = sec && sec.code ? sec.code : '';
+        syncHighlight(letter);
+        if (stdin) stdin.value = learn.sampleInput || '';
+        showToast('Example loaded for section ' + letter);
+      });
+    });
+  }
+  /* ============================================================
+     MODULES
+     ============================================================ */
+  function modulesView() {
+    var mats = allMaterials();
+    var materialsBlock = mats.length
+      ? '<div class="section-head">' +
+          '<div>' +
+            '<h2 id="materials-title">Module Study Material</h2>' +
+            '<p class="section-sub">Open a module to read its chapters from the original PDF files in the modules folder.</p>' +
+          '</div>' +
+        '</div>' +
+        '<div class="module-grid" id="materials-grid">' + mats.map(materialCardHTML).join('') + '</div>'
+      : '';
+    return '<section class="page">' +
+      crumb([{ label: 'Home', href: '#/' }, { label: 'Modules' }]) +
+      '<div class="page-head">' +
+        '<h1>Modules</h1>' +
+        '<p>The Data Science laboratory is organised into ' + allModules().length + ' modules.</p>' +
+      '</div>' +
+      materialsBlock +
+      '<div class="section-head">' +
+        '<div>' +
+          '<h2>Experiments by Module</h2>' +
+          '<p class="section-sub">Every experiment grouped under its course module.</p>' +
+        '</div>' +
+      '</div>' +
+      '<div class="module-grid">' + allModules().map(moduleCardHTML).join('') + '</div>' +
+    '</section>';
+  }
+
+  function moduleView(m) {
+    var exps = experimentsOfModule(m);
+    return '<section class="page">' +
+      crumb([{ label: 'Modules', href: '#/modules' }, { label: 'Module ' + m.id }]) +
+      '<div class="page-head">' +
+        '<span class="module-num">Module ' + esc(m.id) + '</span>' +
+        '<h1>' + esc(m.title) + '</h1>' +
+        '<p>' + esc(m.description) + '</p>' +
+        '<p class="module-count-line">' + exps.length + ' experiment' + (exps.length === 1 ? '' : 's') + ' in this module</p>' +
+      '</div>' +
+      '<div class="exp-grid">' + (exps.length ? exps.map(expCardHTML).join('') :
+        '<div class="empty-state">No experiments are assigned to this module yet.</div>') + '</div>' +
+      '<div class="det-actions"><a class="back-link big" href="#/modules">← Back to Modules</a></div>' +
+    '</section>';
+  }
+
+  /* study-file module — chapter list */
+  function materialView(m) {
+    var chapters = materialChapters(m);
+    var rows = chapters.map(function (c) {
+      return '<a class="mat-chapter-row" href="#/material/' + esc(m.id) + '/' + c.n + '">' +
+          '<span class="mat-ch-num">' + c.n + '</span>' +
+          '<span class="mat-ch-body">' +
+            '<span class="mat-ch-title">' + esc(c.title) + '</span>' +
+            '<span class="mat-ch-meta">PDF page ' + c.page + '</span>' +
+          '</span>' +
+          '<span class="mat-ch-go">Read →</span>' +
+        '</a>';
+    }).join('');
+    return '<section class="page">' +
+      crumb([{ label: 'Home', href: '#/' }, { label: 'Modules', href: '#/modules' }, { label: 'Module ' + m.id }]) +
+      '<div class="page-head">' +
+        '<span class="module-num">Module ' + esc(m.id) + '</span>' +
+        '<h1>' + esc(m.title) + '</h1>' +
+        '<p>' + esc(m.description) + '</p>' +
+        '<p class="module-count-line">' + chapters.length + ' chapter' + (chapters.length === 1 ? '' : 's') +
+          ' · ' + esc(m.pages) + '-page PDF</p>' +
+      '</div>' +
+      '<div class="det-actions">' +
+        '<a class="mat-open" href="#/material/' + esc(m.id) + '/full">Read full module (PDF)</a>' +
+        '<a class="back-link" href="' + esc(m.file) + '" target="_blank" rel="noopener">Open original PDF ↗</a>' +
+      '</div>' +
+      '<div class="section-head">' +
+        '<div>' +
+          '<h2>Chapters</h2>' +
+          '<p class="section-sub">Select a chapter to read it inside the embedded PDF viewer.</p>' +
+        '</div>' +
+      '</div>' +
+      '<div class="mat-chapter-list">' + rows + '</div>' +
+      '<div class="det-actions"><a class="back-link big" href="#/modules">← Back to Modules</a></div>' +
+    '</section>';
+  }
+
+  /* embedded reader for a chapter (or the whole module) */
+  function materialReaderView(m, ch) {
+    var isFull = !ch;
+    var page = isFull ? 1 : ch.page;
+    var heading = isFull ? m.title : ('Chapter ' + ch.n + ': ' + ch.title);
+    var fileUrl = m.file + '#page=' + page;
+    var ext = String(m.file).split('.').pop().toLowerCase();
+    var viewer;
+
+    if (ext === 'pdf' || ext === 'html' || ext === 'htm') {
+      viewer = '<iframe class="pdf-frame" title="' + esc(heading) + '" src="' + esc(fileUrl) + '"></iframe>';
+    } else if (ext === 'txt' || ext === 'md') {
+      viewer = '<div class="reader-text" id="reader-text" data-src="' + esc(m.file) + '">' +
+        '<p class="reader-loading">Loading ' + esc(m.file) + '…</p></div>';
+    } else {
+      viewer = '<div class="reader-unsupported">' +
+        '<p><b>' + (esc(ext.toUpperCase()) || 'This') + ' files</b> can not be shown inside the page.</p>' +
+        '<a class="back-link" href="' + esc(m.file) + '" target="_blank" rel="noopener">Open the original file ↗</a>' +
+      '</div>';
     }
 
-    function closeList() {
-      results.classList.remove("is-open");
-      input.setAttribute("aria-expanded", "false");
-      activeIndex = -1;
-    }
-
-    function paintList() {
-      const q = input.value.trim();
-      if (!q) return closeList();
-      const found = matches(q).slice(0, 8);
-
-      if (!found.length) {
-        results.innerHTML = '<div class="ac__empty">No experiment matches &ldquo;' + esc(q) + "&rdquo;</div>";
-      } else {
-        results.innerHTML = found
-          .map(function (e, i) {
-            return (
-              '<button class="ac__item" type="button" data-ac="' + e.id + '" role="option" ' +
-                'aria-selected="' + (i === activeIndex) + '">' +
-                '<span class="ac__num">' + e.id + "</span>" +
-                '<span class="ac__name">' + highlightMatch(e.name, q) + "</span>" +
-                '<span class="ac__meta">' + plural(e.sections.length, "part") + "</span>" +
-              "</button>"
-            );
-          })
-          .join("");
-        $$("[data-ac]", results).forEach(function (btn) {
-          btn.addEventListener("click", function () { openExperiment(btn.getAttribute("data-ac")); });
-        });
-      }
-
-      results.classList.add("is-open");
-      input.setAttribute("aria-expanded", "true");
-      $$("[data-ac]", results).forEach(function (btn, i) {
-        btn.classList.toggle("is-active", i === activeIndex);
-      });
-    }
-
-    function move(delta) {
-      const items = $$("[data-ac]", results);
-      if (!items.length) return;
-      activeIndex = (activeIndex + delta + items.length) % items.length;
-      items.forEach(function (btn, i) {
-        btn.classList.toggle("is-active", i === activeIndex);
-        btn.setAttribute("aria-selected", i === activeIndex);
-      });
-      items[activeIndex].scrollIntoView({ block: "nearest" });
-    }
-
-    input.addEventListener("input", function () {
-      wrapper.classList.toggle("is-filled", input.value.length > 0);
-      activeIndex = -1;
-      paintCards(input.value);
-      paintList();
-    });
-
-    input.addEventListener("focus", function () {
-      if (input.value.trim()) paintList();
-    });
-
-    input.addEventListener("keydown", function (event) {
-      if (event.key === "ArrowDown") { event.preventDefault(); move(1); }
-      else if (event.key === "ArrowUp") { event.preventDefault(); move(-1); }
-      else if (event.key === "Enter") {
-        const items = $$("[data-ac]", results);
-        if (items.length) {
-          event.preventDefault();
-          openExperiment(items[Math.max(activeIndex, 0)].getAttribute("data-ac"));
-        }
-      } else if (event.key === "Escape") {
-        closeList();
-        input.blur();
-      }
-    });
-
-    $("#searchClear").addEventListener("click", function () {
-      input.value = "";
-      wrapper.classList.remove("is-filled");
-      activeIndex = -1;
-      paintCards("");
-      closeList();
-      input.focus();
-    });
-
-    document.addEventListener("click", function (event) {
-      if (!wrapper.contains(event.target)) closeList();
-    });
-
-    document.addEventListener("keydown", function (event) {
-      const tag = (event.target.tagName || "").toLowerCase();
-      if (event.key === "/" && tag !== "input" && tag !== "textarea") {
-        event.preventDefault();
-        input.focus();
-        input.select();
-      }
-      if (event.key === "Escape" && document.activeElement === input) closeList();
-    });
-
-    paintCards("");
-  }
-
-  /* ---------------------------------------------------------------------
-     PAGE 2 - EXPERIMENT PREVIEW CARD
-     --------------------------------------------------------------------- */
-  function renderPreview(experiment) {
-    return (
-      '<div class="page stack">' +
-        crumb([
-          { label: "Home", href: "#/" },
-          { label: "Experiment " + experiment.id }
-        ]) +
-
-        '<section class="split" style="display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(18px,2.6vw,30px);align-items:start">' +
-          previewVideoHtml(experiment) +
-          '<div class="preview-aside">' +
-            '<p class="eyebrow">Experiment ' + experiment.id + "</p>" +
-            '<h1 class="preview-title"><span class="hl">' + esc(experiment.name) + "</span></h1>" +
-            '<p class="sec-sub">' + esc(experiment.tagline || "") + "</p>" +
-            authoredNoticeHtml(experiment) +
-            '<div class="meta-row">' +
-              '<span class="chip chip--accent">' + plural(experiment.sections.length, "part") + "</span>" +
-              '<span class="chip">' + esc(labMeta.subjectCode) + "</span>" +
-              '<span class="chip">' + esc(labMeta.academicYear) + "</span>" +
-              '<span class="chip">~' + PREVIEW_SECONDS + "s preview</span>" +
-            "</div>" +
-            experimentTagsHtml(experiment) +
-            sourceRefHtml(experiment) +
-            '<div>' +
-              "<h3 class=\"field-label\"><span class=\"dot\"></span>Parts in this experiment</h3>" +
-              '<ul class="mini-list">' + experiment.sections.map(function (s) {
-                return "<li><b>" + esc(s.letter) + "</b><span>" + esc(s.title) + "</span></li>";
-              }).join("") + "</ul>" +
-            "</div>" +
-            '<div class="exp-actions">' +
-              '<button class="btn btn--sm" id="editExpBtn" type="button">' + ICON.pencil + " Edit / Update</button>" +
-              '<button class="btn btn--sm btn--danger" id="deleteExpBtn" type="button">Delete</button>' +
-            "</div>" +
-          "</div>" +
-        "</section>" +
-
-        '<button class="overview-cta" type="button" id="overviewBtn">' +
-          '<span class="overview-cta__label">' + ICON.doc +
-            "<span><h2>Overview</h2>" +
-            "<p>Read the full description, watch the YouTube walkthrough and open any part A / B / C &hellip;</p></span>" +
-          "</span>" +
-          '<span class="overview-cta__arrow">' + ICON.arrowRight + "</span>" +
-        "</button>" +
-
-      "</div>"
-    );
-  }
-
-  function wirePreviewPage(experiment) {
-    wireAllPreviews(document);
-    const btn = $("#overviewBtn");
-    if (btn) btn.addEventListener("click", function () { go("#/overview/" + experiment.id); });
-
-    const editBtn = $("#editExpBtn");
-    if (editBtn) {
-      editBtn.addEventListener("click", function () { openExpEditor(experiment, editBtn); });
-    }
-
-    const deleteBtn = $("#deleteExpBtn");
-    if (deleteBtn) {
-      deleteBtn.addEventListener("click", function () {
-        confirmDialog({
-          title: "Delete Experiment " + experiment.id + "?",
-          message: experiment.name + " will be removed from the catalogue, from search and from the module it belongs to. Built-in experiments can be brought back later with Restore Defaults.",
-          okLabel: "Delete experiment",
-          danger: true
-        }).then(function (ok) {
-          if (!ok) return;
-          const stored = removeExperiment(experiment.id);
-          go("#/catalogue");
-          toast(stored ? "Experiment " + experiment.id + " deleted" : "Deleted for this session only - browser storage is unavailable");
-        });
-      });
-    }
-  }
-
-  /* ---------------------------------------------------------------------
-     PAGE 3 - EXPERIMENT OVERVIEW / DETAILS
-     --------------------------------------------------------------------- */
-  function renderOverview(experiment) {
-    const mod = effectiveModule(experiment);
-    const modRow = mod
-      ? '<div class="idcard__field"><dt>Module</dt><dd>' + esc(mod) + "</dd></div>"
-      : "";
-    const modChip = mod
-      ? '<div class="meta-row"><span class="chip chip--gold">Module ' + esc(mod) + "</span></div>"
-      : "";
-    const toolsChips = (experiment.tools || []).length
-      ? '<div class="meta-row">' + experiment.tools.map(function (name) {
-          return '<span class="chip">' + esc(String(name)) + "</span>";
-        }).join("") + "</div>"
-      : "";
-    const parts = experiment.sections
-      .map(function (s) {
-        return (
-          '<button class="part" type="button" data-part="' + esc(s.id) + '" aria-label="Open section ' + esc(s.letter) + '">' +
-            '<span class="part__letter">' + esc(s.letter) + "</span>" +
-            '<span class="part__label">' + esc(s.title.split(" ").slice(0, 3).join(" ")) + "</span>" +
-          "</button>"
-        );
-      })
-      .join("");
-
-    return (
-      '<div class="page stack">' +
-        crumb([
-          { label: "Home", href: "#/" },
-          { label: "Experiment " + experiment.id, href: "#/experiment/" + experiment.id },
-          { label: "Overview" }
-        ]) +
-
-        '<section class="split" style="display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(18px,2.6vw,30px);align-items:start">' +
-          previewVideoHtml(experiment) +
-          '<div class="preview-aside">' +
-            '<p class="eyebrow">Experiment ' + experiment.id + "</p>" +
-            '<h1 class="preview-title"><span class="hl">' + esc(experiment.name) + "</span></h1>" +
-            '<p class="sec-sub">' + esc(experiment.tagline || "") + "</p>" +
-            authoredNoticeHtml(experiment) +
-            modChip +
-            "<div>" +
-              '<h3 class="field-label"><span class="dot"></span>Experiment sections &middot; ' +
-                plural(experiment.sections.length, "part") + "</h3>" +
-              '<div class="parts">' + parts + "</div>" +
-            "</div>" +
-          "</div>" +
-        "</section>" +
-
-        '<section class="split" style="display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(18px,2.6vw,30px);align-items:start">' +
-          '<div class="card card--pad">' +
-            '<h2 class="field-label"><span class="dot"></span>YouTube video</h2>' +
-            youtubeBlockHtml(experiment) +
-            (experiment.objective
-              ? '<h2 class="field-label" style="margin-top:22px"><span class="dot"></span>Objective</h2>' +
-                '<p class="summary">' + esc(experiment.objective) + "</p>"
-              : "") +
-            '<h2 class="field-label" style="margin-top:22px"><span class="dot"></span>Summary of Experiment</h2>' +
-            '<p class="summary">' + esc(experiment.summary || "Summary pending - set `summary` in assets/js/data.js.") + "</p>" +
-            (experiment.output
-              ? '<h2 class="field-label" style="margin-top:22px"><span class="dot"></span>Output / Result</h2>' +
-                '<p class="summary">' + esc(experiment.output) + "</p>"
-              : "") +
-          "</div>" +
-
-          '<div class="card card--pad">' +
-            '<h2 class="field-label"><span class="dot"></span>At a glance</h2>' +
-            '<dl class="idcard__fields" style="margin-bottom:18px">' +
-              "<div class=\"idcard__field\"><dt>Subject Code</dt><dd>" + esc(labMeta.subjectCode) + "</dd></div>" +
-              "<div class=\"idcard__field\"><dt>Laboratory</dt><dd>" + esc(laboratory.name) + "</dd></div>" +
-              "<div class=\"idcard__field\"><dt>Experiment</dt><dd>" + experiment.id + "</dd></div>" +
-              "<div class=\"idcard__field\"><dt>Sections</dt><dd>" + plural(experiment.sections.length, "part") + "</dd></div>" +
-              "<div class=\"idcard__field\"><dt>Academic Year</dt><dd>" + esc(labMeta.academicYear) + "</dd></div>" +
-              modRow +
-            "</dl>" +
-            (toolsChips
-              ? '<h3 class="field-label"><span class="dot"></span>Tools used</h3>' + toolsChips
-              : "") +
-            "<h3 class=\"field-label\" style=\"margin-top:18px\"><span class=\"dot\"></span>All sections</h3>" +
-            '<ul class="mini-list">' + experiment.sections.map(function (s) {
-              return "<li><b>" + esc(s.letter) + "</b><span>" + esc(s.title) + "</span></li>";
-            }).join("") + "</ul>" +
-            (experiment.sourcePath ? '<div style="margin-top:18px">' + sourceRefHtml(experiment) + "</div>" : "") +
-          "</div>" +
-        "</section>" +
-
-        '<div class="pager">' +
-          '<a class="btn btn--ghost" href="#/experiment/' + experiment.id + '" data-link>' + ICON.arrowLeft + " Back to preview</a>" +
-          '<a class="btn btn--primary" href="#/section/' + experiment.id + "/" + experiment.sections[0].id + '" data-link>' +
-            "Open part " + esc(experiment.sections[0].letter) + ICON.arrowRight +
-          "</a>" +
-        "</div>" +
-
-      "</div>"
-    );
-  }
-
-  function wireOverview(experiment) {
-    wireAllPreviews(document);
-    $$("[data-part]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        go("#/section/" + experiment.id + "/" + btn.getAttribute("data-part"));
-      });
-    });
-  }
-
-  /* ---------------------------------------------------------------------
-     PAGE 4 - INDIVIDUAL EXPERIMENT SECTION
-     --------------------------------------------------------------------- */
-  function renderSection(experiment, section) {
-    const siblings = experiment.sections;
-    const at = siblings.indexOf(section);
-    const prev = at > 0 ? siblings[at - 1] : null;
-    const next = at < siblings.length - 1 ? siblings[at + 1] : null;
-    const code = String(section.code || "");
-    const fileName = "experiment-" + experiment.id + "-" + section.id.toLowerCase() + ".py";
-
-    const output = section.outputImage
-      ? '<figure class="output-figure">' +
-          '<h2 class="field-label"><span class="dot"></span>Output</h2>' +
-          '<img src="' + esc(section.outputImage) + '" alt="Output produced by section ' + esc(section.letter) + '" loading="lazy">' +
-          "<figcaption>" + esc(section.title) + "</figcaption>" +
-        "</figure>"
-      : "";
-
-    /* Notes carried over from the lab notebook: what the part does, the key
-       points, and the traps worth knowing before running it. */
-    const notes = section.notes
-      ? '<div class="refbox">' +
-          '<h3 class="field-label"><span class="dot"></span>Notes</h3>' +
-          '<pre class="refbox__pre">' + esc(String(section.notes)) + "</pre>" +
-        "</div>"
-      : "";
-
-    return (
-      '<div class="page stack">' +
-        crumb([
-          { label: "Home", href: "#/" },
-          { label: "Experiment " + experiment.id, href: "#/experiment/" + experiment.id },
-          { label: "Overview", href: "#/overview/" + experiment.id },
-          { label: section.letter }
-        ]) +
-
-        '<header class="section-title-row" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">' +
-          '<span class="chip chip--gold">Experiment ' + experiment.id + "</span>" +
-          '<h1 class="sec-title" style="margin:0">' + esc(experiment.name) + "</h1>" +
-          '<span class="exp-head__spacer"></span>' +
-          '<span class="chip chip--accent" style="font-size:15px;padding:9px 16px">Part ' + esc(section.letter) + "</span>" +
-        "</header>" +
-
-        authoredNoticeHtml(experiment) +
-
-        '<section class="split" style="display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(18px,2.6vw,30px);align-items:start">' +
-
-          /* LEFT : video, then the code block underneath it */
-          "<div>" +
-            sectionVideoHtml(section, experiment) +
-            '<div style="margin-top:22px">' +
-              '<h2 class="field-label"><span class="dot"></span>Code</h2>' +
-              codeViewerHtml(code, fileName) +
-              (code ? '<div class="code-runbar">' +
-                '<button class="btn btn--run" type="button" data-run-code>' + ICON.play + " Run this code</button>" +
-                   '<span class="code-runbar__hint">Opens Code Run with this part pre-loaded</span>' +
-              "</div>" : "") +
-            "</div>" +
-          "</div>" +
-
-          /* RIGHT : details for this part */
-          '<aside class="card card--pad stack">' +
-            '<div>' +
-              '<p class="eyebrow">Experiment ' + experiment.id + " &middot; Part " + esc(section.letter) + "</p>" +
-              '<h2 class="sec-title" style="font-size:clamp(19px,2.3vw,24px)">' + esc(section.title) + "</h2>" +
-            "</div>" +
-            '<dl class="idcard__fields">' +
-              '<div class="idcard__field"><dt>Experiment</dt><dd>' + experiment.id + "</dd></div>" +
-              '<div class="idcard__field"><dt>Part</dt><dd>' + esc(section.letter) + "</dd></div>" +
-              '<div class="idcard__field"><dt>Language</dt><dd>Python</dd></div>' +
-              '<div class="idcard__field"><dt>Lines</dt><dd>' + (code ? plural(code.split("\n").length, "line") : "0") + "</dd></div>" +
-              '<div class="idcard__field"><dt>Subject</dt><dd>' + esc(labMeta.subjectCode) + "</dd></div>" +
-            "</dl>" +
-            output +
-            notes +
-            downloadsHtml(experiment, section) +
-            '<div>' +
-              '<h3 class="field-label"><span class="dot"></span>Jump to part</h3>' +
-              '<div class="parts">' + siblings.map(function (s) {
-                const active = s.id === section.id;
-                return '<button class="part" type="button" data-goto="' + esc(s.id) + '" ' +
-                  (active ? 'style="border-color:var(--accent);box-shadow:var(--glow)"' : "") + '>' +
-                  '<span class="part__letter">' + esc(s.letter) + "</span>" +
-                  '<span class="part__label">' + (active ? "current" : "part " + esc(s.letter)) + "</span>" +
-                "</button>";
-              }).join("") + "</div>" +
-            "</div>" +
-          "</aside>" +
-
-        "</section>" +
-
-        '<div class="pager">' +
-          (prev
-            ? '<a class="btn btn--ghost" href="#/section/' + experiment.id + "/" + prev.id + '" data-link>' +
-                ICON.arrowLeft + " Part " + esc(prev.letter) + "</a>"
-            : '<a class="btn btn--ghost" href="#/overview/' + experiment.id + '" data-link>' + ICON.arrowLeft + " Overview</a>") +
-          (next
-            ? '<a class="btn btn--primary" href="#/section/' + experiment.id + "/" + next.id + '" data-link>' +
-                "Part " + esc(next.letter) + ICON.arrowRight + "</a>"
-            : '<a class="btn btn--primary" href="#/overview/' + experiment.id + '" data-link>Back to overview ' + ICON.arrowRight + "</a>") +
-        "</div>" +
-
-      "</div>"
-    );
-  }
-
-  function wireSection(experiment, section) {
-    wireVideoErrors(document);
-    wireCodeViewer(document, String(section.code || ""), "experiment-" + experiment.id + "-" + section.id.toLowerCase() + ".py");
-
-    /* "Run this code" -> Code Lab, carrying this part's source across. */
-    $$("[data-run-code]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        pendingLabCode = {
-          code: String(section.code || ""),
-          label: "Experiment " + experiment.id + " · Part " + section.letter,
-          title: section.title
-        };
-        go("#/codelab");
-      });
-    });
-
-    $$("[data-goto]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        go("#/section/" + experiment.id + "/" + btn.getAttribute("data-goto"));
-      });
-    });
-
-    /* Save the .py. Built from the same string the Code Lab runs, so the
-       file on disk is byte-identical to the code shown on the page. */
-    $$("[data-dl-src]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        const name = "experiment-" + experiment.id + "-" + section.id.toLowerCase() + ".py";
-        const header =
-          "# Experiment " + experiment.id + " - Part " + section.letter + "\n" +
-          "# " + section.title + "\n" +
-          "# " + labMeta.subjectCode + "  " + labMeta.academicYear + "\n" +
-          "#\n" +
-          "# Source as shown on the Digital Laboratory site.\n\n";
-        const blob = new Blob([header + String(section.code || "")], { type: "text/x-python;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = name;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        /* release the object URL once the browser has taken the file */
-        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-        toast("Downloaded " + name);
-      });
-    });
-
-    if (section.outputImage) {
-      const img = $(".output-figure img");
-      if (img) {
-        img.addEventListener("error", function () {
-          img.closest(".output-figure").style.display = "none";
-        });
-      }
-    }
-  }
-
-  /* ---------------------------------------------------------------------
-     PAGE - MODULES  (syllabus, mapped to the experiments in data.js)
-     --------------------------------------------------------------------- */
-  function renderModules() {
-    const cards = modules.map(function (m) {
-      const list = moduleExperiments(m);
-      const items = list.map(function (exp) {
-        return (
-          "<li><b>" + esc(String(exp.id)) + "</b><span>" +
-            '<a href="#/experiment/' + esc(String(exp.id)) + '" data-link>' + esc(exp.name) + "</a>" +
-          "</span></li>"
-        );
-      }).join("");
-
-      const num = esc(String(m.number));
-      const openBtn = m.pdf
-        ? '<a class="btn btn--sm btn--primary module__open" href="' + esc(m.pdf) + '" ' +
-            'target="_blank" rel="noopener" aria-label="Open Module ' + num + " PDF: " + esc(m.title) + '">' +
-            "Open" + ICON.external + "</a>"
-        : "";
-      return (
-        '<article class="card card--pad module">' +
-          '<h2 class="sec-title" style="margin:0">Module ' + num + " \u2014 " + esc(m.title) + "</h2>" +
-          '<div class="module__actions">' +
-            openBtn +
-            '<button class="btn btn--sm btn--ghost module__btn" type="button" ' +
-              'data-module-toggle="' + num + '" aria-expanded="false" aria-controls="module-body-' + num + '">' +
-              "View Module</button>" +
-          "</div>" +
-          '<div class="module__body" id="module-body-' + num + '" hidden>' +
-            '<p class="sec-sub">' + esc(m.description) + "</p>" +
-            '<h3 class="field-label"><span class="dot"></span>Experiments in this module &middot; ' +
-              plural(list.length, "experiment") + "</h3>" +
-            '<ul class="mini-list">' + (items || "<li><span>No experiments mapped yet.</span></li>") + "</ul>" +
-          "</div>" +
-        "</article>"
-      );
-    }).join("");
-
-    return (
-      '<div class="page stack">' +
-        crumb([{ label: "Home", href: "#/" }, { label: "Modules" }]) +
-
-        '<section class="card card--pad">' +
-          '<p class="eyebrow">' + esc(laboratory.name) + "</p>" +
-          '<h1 class="preview-title"><span class="hl">Modules</span></h1>' +
-          '<p class="sec-sub">The laboratory syllabus is split into ' + plural(modules.length, "module") +
-            ", following the same order as the experiment catalogue. Each module lists the experiments that cover it.</p>" +
-          '<div class="meta-row">' +
-            '<span class="chip">' + plural(modules.length, "module") + "</span>" +
-            '<span class="chip">' + plural(experiments.length, "experiment") + "</span>" +
-            '<span class="chip">' + esc(labMeta.subjectCode) + "</span>" +
-          "</div>" +
-        "</section>" +
-
-        '<div class="exp-grid">' + cards + "</div>" +
-      "</div>"
-    );
-  }
-
-  /* Each module card keeps its details collapsed behind a compact
-     "View Module" button; opening one shows that module's description and
-     the experiments mapped to it in data.js. */
-  function wireModules() {
-    const toggles = $$("[data-module-toggle]");
-    toggles.forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        const body = document.getElementById(btn.getAttribute("aria-controls"));
-        if (!body) return;
-        const open = body.hidden;
-        body.hidden = !open;
-        btn.setAttribute("aria-expanded", open ? "true" : "false");
-        btn.textContent = open ? "Hide Module" : "View Module";
-        btn.classList.toggle("is-open", open);
-      });
-    });
-  }
-
-  /* ---------------------------------------------------------------------
-     PAGE - TOOLS  (libraries actually used by the experiment code)
-     --------------------------------------------------------------------- */
-  function renderTools() {
-    const cards = tools.map(function (t) {
-      const links = toolExperiments(t).map(function (exp) {
-        return '<a class="chip" href="#/experiment/' + esc(String(exp.id)) + '" data-link>Experiment ' +
-          esc(String(exp.id)) + "</a>";
-      }).join("");
-      const where = t.where
-        ? '<a class="chip chip--accent" href="' + esc(t.whereHref || "#/codelab") + '" data-link>' + esc(t.where) + "</a>"
-        : "";
-      const related = (links + where) ||
-        '<span class="chip">Not used directly</span>';
-
-      return (
-        '<article class="card card--pad">' +
-          '<p class="eyebrow">' + esc(t.kind || "Tool") + "</p>" +
-          '<h2 class="sec-title" style="margin:0">' + esc(t.name) + "</h2>" +
-          '<p class="sec-sub">' + esc(t.definition) + "</p>" +
-          '<h3 class="field-label"><span class="dot"></span>Used in this laboratory</h3>' +
-          '<p class="summary">' + esc(t.use) + "</p>" +
-          '<h3 class="field-label"><span class="dot"></span>Related experiments</h3>' +
-          '<div class="meta-row">' + related + "</div>" +
-        "</article>"
-      );
-    }).join("");
-
-    return (
-      '<div class="page stack">' +
-        crumb([{ label: "Home", href: "#/" }, { label: "Tools" }]) +
-
-        '<section class="card card--pad">' +
-          '<p class="eyebrow">' + esc(laboratory.name) + "</p>" +
-          '<h1 class="preview-title"><span class="hl">Tools</span></h1>' +
-          '<p class="sec-sub">Everything listed here is taken from the experiment source code in this ' +
-            "laboratory - libraries, formats and runtimes the experiments really use. Nothing has been added just because it is popular.</p>" +
-          '<div class="meta-row">' +
-            '<span class="chip">' + plural(tools.length, "tool") + "</span>" +
-            '<span class="chip">' + plural(experiments.length, "experiment") + "</span>" +
-            '<a class="chip chip--accent" href="#/codelab" data-link>Try them in Code Run</a>' +
-          "</div>" +
-        "</section>" +
-
-        '<div class="exp-grid">' + cards + "</div>" +
-      "</div>"
-    );
-  }
-
-  /* ---------------------------------------------------------------------
-     PAGE - RESOURCES  (downloads, PDFs and reference links)
-     --------------------------------------------------------------------- */
-  function renderResources() {
-    const manifestList = [
-      {"file":"StudentOutputs.csv","usedBy":"exp1-a","what":"Student table written by to_csv(), then read back"},
-      {"file":"Student.json","usedBy":"exp1-b","what":"Student table written by to_json(orient='records')"},
-      {"file":"Student.xlsx","usedBy":"exp1-c","what":"Student table written by to_excel()"},
-      {"file":"Engineer.db","usedBy":"exp2-b","what":"SQLite database, table Engineers"},
-      {"file":"ds_experiment2b.db","usedBy":"exp2-b","what":"SQLite database, table Engineers (earlier run)"},
-      {"file":"StudentsOutputs.csv","usedBy":"exp1-a","what":"An earlier run of the same CSV export"},
-      {"file":"iris.csv","usedBy":"exp5-a","what":"Fisher's Iris measurements, used by experiment 5A"}
+    var crumbItems = [
+      { label: 'Home', href: '#/' },
+      { label: 'Modules', href: '#/modules' },
+      { label: 'Module ' + m.id, href: '#/material/' + m.id }
     ];
-    const downloads = manifestList.map(function (d) {
-      return (
-        '<article class="card card--pad">' +
-          '<p class="eyebrow">Data file</p>' +
-          '<h2 class="sec-title" style="margin:0">' + esc(d.file) + "</h2>" +
-          '<p class="sec-sub">' + esc(d.what) + "</p>" +
-          '<div class="meta-row"><span class="chip">Used by ' + esc(d.usedBy) + "</span>" +
-            '<a class="chip chip--accent" href="assets/downloads/' + esc(d.file) + '" download>Download</a></div>' +
-        "</article>"
-      );
-    }).join("");
+    crumbItems.push({ label: isFull ? 'Full document' : 'Chapter ' + ch.n });
 
-    const pdfs = modules.map(function (m) {
-      return m.pdf
-        ? '<article class="card card--pad">' +
-            '<p class="eyebrow">Module ' + esc(String(m.number)) + "</p>" +
-            '<h2 class="sec-title" style="margin:0">' + esc(m.title) + "</h2>" +
-            '<p class="sec-sub">Module document (PDF).</p>' +
-            '<div class="meta-row"><a class="chip chip--accent" href="' + esc(m.pdf) + '" target="_blank" rel="noopener">Open PDF</a></div>' +
-          "</article>"
-        : "";
-    }).join("");
-
-    return (
-      '<div class="page stack">' +
-        crumb([{ label: "Home", href: "#/" }, { label: "Resources" }]) +
-        '<section class="card card--pad">' +
-          '<p class="eyebrow">' + esc(laboratory.name) + "</p>" +
-          '<h1 class="preview-title"><span class="hl">Resources</span></h1>' +
-          '<p class="sec-sub">Downloads, module PDFs and reference files used across the laboratory.</p>' +
-          '<div class="meta-row">' +
-            '<span class="chip">' + plural(manifestList.length, "file") + "</span>" +
-            '<span class="chip">' + plural(modules.length, "module PDF") + "</span>" +
-          "</div>" +
-        "</section>" +
-        '<h2 class="sec-title">Downloads</h2>' +
-        '<div class="exp-grid">' + (downloads || "<p class=\"muted\">No downloads listed.</p>") + "</div>" +
-        '<h2 class="sec-title">Module documents</h2>' +
-        '<div class="exp-grid">' + (pdfs || "<p class=\"muted\">No module PDFs listed.</p>") + "</div>" +
-      "</div>"
-    );
+    return '<section class="page">' +
+      crumb(crumbItems) +
+      '<div class="reader-head">' +
+        '<div class="reader-head-txt">' +
+          '<span class="module-num">Module ' + esc(m.id) + '</span>' +
+          '<h1>' + esc(heading) + '</h1>' +
+          '<p class="reader-sub">' + esc(m.title) + (isFull ? ' · full document' : ' · PDF page ' + page) + '</p>' +
+        '</div>' +
+        '<div class="reader-actions">' +
+          '<a class="back-link" href="#/material/' + esc(m.id) + '">← Chapter list</a>' +
+          '<a class="back-link" href="' + esc(fileUrl) + '" target="_blank" rel="noopener">Open in new tab ↗</a>' +
+        '</div>' +
+      '</div>' +
+      '<div class="reader-frame-wrap">' + viewer + '</div>' +
+      '<p class="reader-hint">If the embedded viewer does not load in your browser, use “Open in new tab”.</p>' +
+      '<div class="det-actions">' +
+        '<a class="back-link big" href="#/material/' + esc(m.id) + '">← Back to Module</a>' +
+        '<a class="back-link big" href="#/modules">← Back to Modules</a>' +
+      '</div>' +
+    '</section>';
   }
 
-  /* ---------------------------------------------------------------------
-     PAGE - PROJECTS  (experiment projects overview)
-     --------------------------------------------------------------------- */
-  function renderProjects() {
-    const cards = experiments.map(function (e) {
-      return (
-        '<article class="card card--pad">' +
-          '<p class="eyebrow">Experiment ' + esc(String(e.id)) + "</p>" +
-          '<h2 class="sec-title" style="margin:0">' + esc(e.name) + "</h2>" +
-          '<p class="sec-sub">' + esc(e.tagline || "") + "</p>" +
-          '<div class="meta-row">' +
-            '<a class="chip chip--accent" href="#/experiment/' + esc(String(e.id)) + '" data-link>Open</a>' +
-            (e.githubLink ? '<a class="chip" href="' + esc(e.githubLink) + '" target="_blank" rel="noopener">GitHub</a>' : "") +
-          "</div>" +
-        "</article>"
-      );
-    }).join("");
-    return (
-      '<div class="page stack">' +
-        crumb([{ label: "Home", href: "#/" }, { label: "Projects" }]) +
-        '<section class="card card--pad">' +
-          '<p class="eyebrow">' + esc(laboratory.name) + "</p>" +
-          '<h1 class="preview-title"><span class="hl">Projects</span></h1>' +
-          '<p class="sec-sub">Laboratory experiments and case studies available in this website.</p>' +
-          '<div class="meta-row"><span class="chip">' + plural(experiments.length, "project") + "</span></div>" +
-        "</section>" +
-        '<div class="exp-grid">' + cards + "</div>" +
-      "</div>"
-    );
-  }
-
-  /* ---------------------------------------------------------------------
-     6. RENDER CONTROLLER
-     --------------------------------------------------------------------- */
-  function render() {
-    const route = parseRoute();
-    const scrollY = window.scrollY;
-    let pageTitle = laboratory.name;
-
-    switch (route.name) {
-      /* The laboratory's root routes all open the Dashboard/Home page:
-         an empty hash, "#/" (name "home") and "#/dashboard". Anything
-         else falls through to default, which shows the Not Found page. */
-      case "":
-      case "home":
-      case "dashboard":
-        view.innerHTML = renderHome();
-        wireHome();
-        pageTitle = "Home - " + laboratory.name;
-        scrollToBlock("#dashboardTop");
-        break;
-
-      /* Top-bar navigation targets. These reuse the main page so the
-         required 4-step experiment flow is never duplicated or altered;
-         they simply bring the relevant block into view. */
-      case "catalogue":
-        view.innerHTML = renderHome();
-        wireHome();
-        pageTitle = "Experiments - " + laboratory.name;
-        scrollToBlock("#catalogue");
-        break;
-
-      case "student":
-        view.innerHTML = renderHome();
-        wireHome();
-        pageTitle = "Student Card - " + laboratory.name;
-        scrollToBlock("#studentCard");
-        break;
-
-      case "codelab": {
-        const carry = pendingLabCode;
-        pageTitle = "Code Run - " + laboratory.name;
-        if (window.DSCodeLab && typeof window.DSCodeLab.mount === "function") {
-          view.innerHTML = '<div id="lab2Host"></div>';
-          window.DSCodeLab.mount(document.getElementById("lab2Host"), {
-            code: carry ? carry.code : "",
-            name: carry ? carry.label : ""
-          });
-          pendingLabCode = null;
-        } else {
-          view.innerHTML = renderCodeLab();
-          wireCodeLab();
-        }
-        break;
-      }
-
-      case "modules":
-        view.innerHTML = renderModules();
-        wireModules();
-        pageTitle = "Modules - " + laboratory.name;
-        break;
-
-      case "tools":
-        view.innerHTML = renderTools();
-        pageTitle = "Tools - " + laboratory.name;
-        break;
-
-      case "resources":
-        view.innerHTML = renderResources();
-        pageTitle = "Resources - " + laboratory.name;
-        break;
-
-      case "projects":
-        view.innerHTML = renderProjects();
-        pageTitle = "Projects - " + laboratory.name;
-        break;
-
-      case "experiment": {
-        const exp = findExperiment(route.id);
-        if (!exp) { view.innerHTML = notFound(); break; }
-        view.innerHTML = renderPreview(exp);
-        wirePreviewPage(exp);
-        pageTitle = "Experiment " + exp.id + " - " + exp.name;
-        break;
-      }
-
-      case "overview": {
-        const exp = findExperiment(route.id);
-        if (!exp) { view.innerHTML = notFound(); break; }
-        view.innerHTML = renderOverview(exp);
-        wireOverview(exp);
-        pageTitle = "Overview - Experiment " + exp.id + " - " + exp.name;
-        break;
-      }
-
-      case "section": {
-        const exp = findExperiment(route.id);
-        const sec = exp ? findSection(exp, route.sid) : null;
-        if (!exp || !sec) { view.innerHTML = notFound(); break; }
-        view.innerHTML = renderSection(exp, sec);
-        wireSection(exp, sec);
-        pageTitle = "Experiment " + exp.id + " (" + sec.letter + ") - " + exp.name;
-        break;
-      }
-
-      default:
-        view.innerHTML = notFound();
-        pageTitle = "Page not found - " + laboratory.name;
-    }
-
-    document.title = pageTitle;
-    paintNav();
-    if (scrollY > 0) window.scrollTo({ top: 0, behavior: "auto" });
-  }
-
-  /* Scrolls a block into view once the router has swapped the DOM. */
-  function scrollToBlock(selector) {
-    const target = $(selector);
-    if (!target) return;
-    requestAnimationFrame(function () {
-      requestAnimationFrame(function () {
-        target.scrollIntoView({ behavior: "smooth", block: "start" });
-      });
-    });
-  }
-
-  /* Highlights whichever top-bar link matches the current route. */
-  function paintNav() {
-    const route = parseRoute();
-    let active = "dashboard";
-    if (route.name === "catalogue") active = "catalogue";
-    else if (route.name === "student") active = "dashboard";
-    else if (route.name === "codelab") active = "codelab";
-    else if (route.name === "modules") active = "modules";
-    else if (route.name === "tools") active = "tools";
-    else if (route.name === "resources") active = "resources";
-    else if (route.name === "projects") active = "projects";
-    else if (route.name === "student") active = "student";
-    else if (route.name === "experiment" || route.name === "overview" || route.name === "section") active = "catalogue";
-    $$(".topnav__link").forEach(function (link) {
-      const on = link.getAttribute("data-nav") === active;
-      link.classList.toggle("is-active", on);
-      if (on) link.setAttribute("aria-current", "page");
-      else link.removeAttribute("aria-current");
-    });
-  }
-
-  /* ---------------------------------------------------------------------
-     7. BRANDING + THEME
-     --------------------------------------------------------------------- */
-  function paintBranding() {
-    $$("[data-bind]").forEach(function (node) {
-      const path = node.getAttribute("data-bind").split(".");
-      let value = window;
-      for (let i = 0; i < path.length; i++) {
-        if (value == null) break;
-        value = value[path[i]];
-      }
-      if (value != null) node.textContent = value;
-    });
-    if (!document.title) {
-      document.title = laboratory.name;
-    }
-    paintSocial();
-  }
-
-  /* Renders the GitHub / LinkedIn buttons defined by `social` in data.js.
-     A blank URL in data.js hides that button automatically. The same markup is
-     reused by the Student Card, so links appear in both places. */
-  function socialLinksHtml() {
-    const cfg = window.social || {};
-    const links = [];
-
-    if (cfg.githubUrl) {
-      links.push(
-        '<a class="social-btn" href="' + esc(cfg.githubUrl) + '" target="_blank" rel="noopener noreferrer">' +
-          '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.2 1.77 1.2 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.43-2.69 5.4-5.25 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>' +
-          "<span>GitHub" + (cfg.githubLabel ? "<em>" + esc(cfg.githubLabel) + "</em>" : "") + "</span>" +
-        "</a>"
-      );
-    }
-
-    if (cfg.linkedinUrl) {
-      links.push(
-        '<a class="social-btn" href="' + esc(cfg.linkedinUrl) + '" target="_blank" rel="noopener noreferrer">' +
-          '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M4.98 3.5A2.5 2.5 0 1 0 5 8.5a2.5 2.5 0 0 0 0-5ZM3 9h4v12H3V9Zm7 0h3.8v1.71h.05c.53-1 1.83-2.06 3.76-2.06C21.4 8.65 22 11 22 14.02V21h-4v-6.2c0-1.48-.03-3.39-2.06-3.39-2.07 0-2.39 1.61-2.39 3.28V21h-4V9Z"/></svg>' +
-          "<span>LinkedIn" + (cfg.linkedinLabel ? "<em>" + esc(cfg.linkedinLabel) + "</em>" : "") + "</span>" +
-        "</a>"
-      );
-    }
-
-    if (cfg.email) {
-      links.push(
-        '<a class="social-btn" href="mailto:' + esc(cfg.email) + '">' +
-          '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M3 5h18v14H3V5Zm2 2v.4l7 4.6 7-4.6V7H5Zm14 2.7-6.4 4.2a1 1 0 0 1-1.2 0L5 9.7V17h14V9.7Z"/></svg>' +
-          "<span>Email<em>" + esc(cfg.email) + "</em></span>" +
-        "</a>"
-      );
-    }
-
-    return links.join("");
-  }
-
-  /* Small circular social icons for the Student Card. Icons whose URL is
-     left empty are hidden. */
-  function socialIconsHtml() {
-    const cfg = window.social || {};
-    const items = [
-      { key: "githubUrl", label: "GitHub", icon: ICON.github },
-      { key: "linkedinUrl", label: "LinkedIn", icon: ICON.linkedin },
-      { key: "instagramUrl", label: "Instagram", icon: ICON.instagram }
-    ];
-    return items.filter(function (i) {
-      return cfg[i.key];
-    }).map(function (i) {
-      return (
-        '<a class="soc" href="' + esc(cfg[i.key]) + '" target="_blank" rel="noopener noreferrer" ' +
-          'aria-label="' + esc(i.label) + '">' + i.icon + "</a>"
-      );
-    }).join("");
-  }
-
-  function paintSocial() {
-    const host = $("#footerSocial");
+  function wireMaterialReader() {
+    var host = document.getElementById('reader-text');
     if (!host) return;
-    host.innerHTML = socialLinksHtml();
-    host.hidden = !host.innerHTML;
+    var src = host.getAttribute('data-src');
+    fetch(src).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text();
+    }).then(function (txt) {
+      var pre = document.createElement('pre');
+      pre.className = 'reader-pre';
+      pre.textContent = txt;
+      host.innerHTML = '';
+      host.appendChild(pre);
+    }).catch(function () {
+      host.innerHTML = '<p class="reader-loading">Could not load this file here. ' +
+        '<a href="' + esc(src) + '" target="_blank" rel="noopener">Open the original file ↗</a></p>';
+    });
   }
 
-  function initTheme() {
-    const saved = localStorage.getItem("dsl-theme");
-    if (saved) document.documentElement.setAttribute("data-theme", saved);
-    const btn = $("#themeToggle");
-    if (btn) {
-      btn.addEventListener("click", function () {
-        const now = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
-        document.documentElement.setAttribute("data-theme", now);
-        localStorage.setItem("dsl-theme", now);
-        toast(now === "light" ? "Light theme" : "Dark theme");
+  /* ============================================================
+     TOOLS
+     ============================================================ */
+  function toolsView() {
+    var cats = allToolCategories();
+    var chips = ['<button class="filter-chip' + (toolCat === 'all' ? ' on' : '') + '" data-cat="all" type="button">All</button>'];
+    cats.forEach(function (cat) {
+      chips.push('<button class="filter-chip' + (toolCat === cat.category ? ' on' : '') + '" data-cat="' +
+        esc(cat.category) + '" type="button">' + esc(cat.category) + '</button>');
+    });
+
+    return '<section class="page">' +
+      crumb([{ label: 'Home', href: '#/' }, { label: 'Tools' }]) +
+      '<div class="page-head">' +
+        '<h1>Tools &amp; Libraries</h1>' +
+        '<p>The Data Science libraries and tools used throughout the experiments. Search or filter by category.</p>' +
+      '</div>' +
+      '<div class="exp-toolbar">' +
+        '<div class="search-box compact">' +
+          '<svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">' +
+            '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>' +
+          '<input id="tool-search" class="search-input" type="text" placeholder="Search tools and libraries..." ' +
+            'value="' + esc(toolQuery) + '" autocomplete="off" aria-label="Search tools">' +
+          '<button id="tool-search-clear" class="search-clear' + (toolQuery ? ' show' : '') + '" type="button" aria-label="Clear search">×</button>' +
+        '</div>' +
+        '<div class="filter-chips">' + chips.join('') + '</div>' +
+      '</div>' +
+      '<p class="exp-count" id="tool-count"></p>' +
+      '<div id="tool-results"></div>' +
+    '</section>';
+  }
+
+  function renderToolResults() {
+    var host = document.getElementById('tool-results');
+    if (!host) return;
+    var q = toolQuery.trim().toLowerCase();
+    var cats = allToolCategories();
+    var html = '', count = 0;
+    cats.forEach(function (cat) {
+      if (toolCat !== 'all' && cat.category !== toolCat) return;
+      var items = cat.items.filter(function (t) { return !q || toolText(t, cat).indexOf(q) !== -1; });
+      if (!items.length) return;
+      count += items.length;
+      html += '<section class="tool-cat">' +
+        '<div class="tool-cat-head"><h2>' + esc(cat.category) + '</h2>' +
+          '<span class="tool-cat-count">' + items.length + ' item' + (items.length === 1 ? '' : 's') + '</span></div>' +
+        '<div class="tool-grid">' + items.map(function (t) { return toolCardHTML(t, cat.category); }).join('') + '</div>' +
+      '</section>';
+    });
+    host.innerHTML = html || '<div class="empty-state">No tool matches your search. Try another keyword.</div>';
+    var cnt = document.getElementById('tool-count');
+    if (cnt) cnt.textContent = count + ' tool' + (count === 1 ? '' : 's') + ' shown';
+  }
+
+  function wireTools(highlight) {
+    renderToolResults();
+
+    var input = $('#tool-search');
+    var clear = $('#tool-search-clear');
+    if (input) input.addEventListener('input', function () {
+      toolQuery = input.value;
+      if (clear) clear.classList.toggle('show', toolQuery.length > 0);
+      renderToolResults();
+    });
+    if (clear) clear.addEventListener('click', function () {
+      toolQuery = ''; input.value = ''; clear.classList.remove('show');
+      renderToolResults(); input.focus();
+    });
+
+    $$('.exp-toolbar .filter-chip[data-cat]').forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        toolCat = chip.getAttribute('data-cat');
+        $$('.exp-toolbar .filter-chip[data-cat]').forEach(function (c) { c.classList.toggle('on', c === chip); });
+        renderToolResults();
+      });
+    });
+
+    if (highlight) {
+      var el = document.getElementById('tool-' + highlight);
+      if (el) {
+        el.classList.add('tool-flash');
+        setTimeout(function () { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 80);
+      }
+    }
+  }
+
+  /* ============================================================
+     SECTION — single experiment section (video + code)
+     ============================================================ */
+  function sectionView(exp, sec) {
+    var idx = exp.sections.indexOf(sec);
+    var prev = exp.sections[idx - 1];
+    var next = exp.sections[idx + 1];
+
+    function navBtn(target, label, disabled) {
+      if (disabled) return '<span class="nav-btn" aria-disabled="true">' + label + '</span>';
+      return '<a class="nav-btn" href="' + target + '">' + label + '</a>';
+    }
+
+    return '<section class="page">' +
+      crumb([{ label: 'Experiments', href: '#/experiments' },
+        { label: 'Experiment ' + exp.id, href: '#/experiment/' + exp.id },
+        { label: 'Section ' + sec.letter }]) +
+
+      '<div class="sec-hero">' +
+        '<h1 class="exp-no">Experiment ' + esc(exp.id) + '</h1>' +
+        '<span class="letter-big">' + esc(sec.letter) + '</span>' +
+        '<p class="exp-name">' + esc(exp.name) + '</p>' +
+      '</div>' +
+      (sec.title ? '<p class="sec-title">' + esc(sec.title) + '</p>' : '') +
+
+      '<div class="grid-2">' +
+        '<div class="card video-card">' +
+          '<div class="video-slot" id="section-video" aria-label="Section video"></div>' +
+        '</div>' +
+        '<div class="card info-card">' +
+          '<h3>Section details</h3>' +
+          '<p class="info-lead">' + esc(sec.title || ('Section ' + sec.letter)) + '</p>' +
+          '<dl class="info-meta">' +
+            '<div><dt>Experiment</dt><dd>' + esc(exp.id) + '</dd></div>' +
+            '<div><dt>Section</dt><dd>' + esc(sec.letter) + '</dd></div>' +
+            '<div><dt>Total sections</dt><dd>' + exp.sections.length + '</dd></div>' +
+          '</dl>' +
+          '<div class="sec-nav">' +
+            navBtn('#/experiment/' + exp.id, '← Experiment', false) +
+            navBtn(prev ? '#/experiment/' + exp.id + '/section/' + prev.letter : '', '← ' + (prev ? 'Section ' + prev.letter : 'Previous'), !prev) +
+            navBtn(next ? '#/experiment/' + exp.id + '/section/' + next.letter : '', (next ? 'Section ' + next.letter : 'Next') + ' →', !next) +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="code-card">' +
+        '<div class="code-head">' +
+          '<span class="code-title">Code</span>' +
+          '<span class="lang-chip">python</span>' +
+          '<span class="spacer"></span>' +
+          '<button class="run-btn" id="run-btn" type="button"><span class="run-ico">▶</span> Run</button>' +
+          '<button class="copy-btn" id="copy-btn" type="button">Copy Code</button>' +
+        '</div>' +
+        codeBlockHTML(sec.code) +
+        '<div class="run-output" id="run-sec-out" hidden></div>' +
+      '</div>' +
+    '</section>';
+  }
+
+  function wireSection(exp, sec) {
+    mountVideo($('#section-video'), sec.video);
+    var btn = $('#copy-btn');
+    if (btn) btn.addEventListener('click', function () { copyText(sec.code || '', btn); });
+    var runBtn = $('#run-btn');
+    var runOut = $('#run-sec-out');
+    if (runBtn && runOut) {
+      runBtn.addEventListener('click', function () {
+        if (window.DS_Runner) window.DS_Runner.run(sec.code || '', runOut, runBtn);
       });
     }
   }
 
-  /* ---------------------------------------------------------------------
-     8. BOOT
-     --------------------------------------------------------------------- */
-  document.addEventListener("click", function (event) {
-    const editBtn = event.target.closest("#editCardBtn");
-    if (editBtn) {
-      event.preventDefault();
-      openCardEditor(editBtn);
+  /* ============================================================
+     EXPERIMENT CRUD — add / edit / delete via modal forms
+     (all changes persist through store.js → localStorage)
+     ============================================================ */
+  function rerender() { route(); }
+
+  function modalRoot() {
+    var root = document.getElementById('dslab-modal');
+    if (!root) {
+      root = document.createElement('div');
+      root.id = 'dslab-modal';
+      root.className = 'modal-overlay';
+      root.hidden = true;
+      document.body.appendChild(root);
+    }
+    return root;
+  }
+  function openModal(html) {
+    var root = modalRoot();
+    root.innerHTML = '<div class="modal" role="dialog" aria-modal="true">' + html + '</div>';
+    root.hidden = false;
+    document.body.classList.add('modal-open');
+  }
+  function closeModal() {
+    var root = modalRoot();
+    root.hidden = true;
+    root.innerHTML = '';
+    document.body.classList.remove('modal-open');
+  }
+
+  function formField(name, label, type, value, hint) {
+    var id = 'ef-' + name;
+    var control;
+    if (type === 'textarea' || type === 'code') {
+      control = '<textarea class="form-input' + (type === 'code' ? ' code-textarea' : '') + '" id="' + id +
+        '" name="' + name + '" rows="' + (type === 'code' ? 9 : 3) + '">' + esc(value) + '</textarea>';
+    } else {
+      control = '<input class="form-input" id="' + id + '" name="' + name + '" type="' + type + '" value="' + esc(value) + '">';
+    }
+    return '<div class="form-field">' +
+      '<label for="' + id + '">' + esc(label) + (hint ? ' <span class="form-hint">' + esc(hint) + '</span>' : '') + '</label>' +
+      control + '</div>';
+  }
+
+  function expFormHTML(exp) {
+    var isEdit = !!exp;
+    var meta = exp ? metaOf(exp) : {};
+    var first = (exp && exp.sections && exp.sections.length) ? exp.sections[0] : {};
+    var total = (exp && exp.sections) ? exp.sections.length : 0;
+    var data = exp ? {
+      id: exp.id,
+      name: exp.name || '',
+      summary: exp.summary || '',
+      aim: meta.aim || '',
+      requirements: meta.requirements || (meta.tools ? meta.tools.join(', ') : ''),
+      theory: meta.theory || '',
+      algorithm: meta.algorithm || '',
+      code: first.code || '',
+      output: (meta.expectedOutput || []).join('\n'),
+      result: meta.result || ''
+    } : {
+      id: STORE ? STORE.nextId() : allExperiments().length + 1,
+      name: '', summary: '', aim: '', requirements: '', theory: '', algorithm: '', code: '', output: '', result: ''
+    };
+    var moduleId = exp ? moduleOfExperiment(exp).id : (allModules()[0] && allModules()[0].id);
+    var moduleOptions = allModules().map(function (m) {
+      return '<option value="' + esc(m.id) + '"' + (String(moduleId) === String(m.id) ? ' selected' : '') + '>' +
+        'Module ' + esc(m.id) + ' — ' + esc(m.title) + '</option>';
+    }).join('');
+
+    var sectionNote = (isEdit && total > 1)
+      ? '<p class="form-note">This experiment has ' + total + ' sections; the code box edits Section ' +
+        esc(first.letter || 'A') + '. The other sections and their videos are kept.</p>'
+      : '';
+
+    return '<form id="exp-form" novalidate>' +
+      '<div class="modal-head">' +
+        '<h2>' + (isEdit ? '✏️ Edit Experiment' : '➕ Add Experiment') + '</h2>' +
+        '<button class="modal-x" type="button" data-close aria-label="Close">×</button>' +
+      '</div>' +
+      '<div class="modal-body">' +
+        '<div class="form-row">' +
+          formField('id', 'Experiment Number', 'number', data.id, 'required') +
+          formField('name', 'Title', 'text', data.name, 'required') +
+        '</div>' +
+        '<div class="form-field"><label for="ef-module">Module</label>' +
+          '<select class="form-input" id="ef-module" name="module">' + moduleOptions + '</select></div>' +
+        formField('summary', 'Description', 'textarea', data.summary, 'required') +
+        formField('aim', 'Aim', 'textarea', data.aim) +
+        formField('requirements', 'Requirements', 'textarea', data.requirements, 'comma or line separated') +
+        formField('theory', 'Theory', 'textarea', data.theory) +
+        formField('algorithm', 'Algorithm', 'textarea', data.algorithm, 'one step per line') +
+        sectionNote +
+        formField('code', 'Program / Code', 'code', data.code, 'Python') +
+        formField('output', 'Output', 'textarea', data.output, 'one line per output item') +
+        formField('result', 'Result', 'textarea', data.result) +
+        '<p class="form-error" id="form-error" hidden></p>' +
+      '</div>' +
+      '<div class="modal-foot">' +
+        '<button class="btn-cancel" type="button" data-close>Cancel</button>' +
+        '<button class="btn-save" type="submit">💾 Save Changes</button>' +
+      '</div>' +
+    '</form>';
+  }
+
+  function openExperimentForm(id) {
+    if (!isAdmin) { showToast('Only the administrator can manage content.', 'error'); return; }
+    var exp = (id != null) ? getExperiment(id) : null;
+    if (id != null && !exp) return;
+    openModal(expFormHTML(exp));
+    wireExperimentForm(exp);
+  }
+
+  function wireExperimentForm(exp) {
+    var form = $('#exp-form');
+    if (!form) return;
+    var errEl = $('#form-error');
+
+    function fail(msg) {
+      if (errEl) {
+        errEl.textContent = msg;
+        errEl.hidden = false;
+        errEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      return false;
+    }
+
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      function val(name) { var el = form.querySelector('#ef-' + name); return el ? String(el.value) : ''; }
+
+      var id = parseInt(val('id'), 10);
+      if (isNaN(id) || id <= 0) return fail('Experiment number must be a positive whole number.');
+      var name = val('name').trim();
+      if (!name) return fail('Title is required.');
+      var summary = val('summary').trim();
+      if (!summary) return fail('Description is required.');
+      var dup = allExperiments().some(function (e) {
+        return String(e.id) === String(id) && (!exp || String(exp.id) !== String(e.id));
+      });
+      if (dup) return fail('Experiment number ' + id + ' is already used by another experiment.');
+
+      var sections = exp ? JSON.parse(JSON.stringify(exp.sections || [])) : [];
+      var code = val('code');
+      if (sections.length) {
+        sections[0].code = code;
+        if (!sections[0].title) sections[0].title = 'Program';
+      } else {
+        sections = [{ letter: 'A', title: 'Program', video: '', code: code }];
+      }
+
+      var requirements = val('requirements').trim();
+      var output = val('output').split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+      var metaObj = {
+        aim: val('aim').trim(),
+        description: summary,
+        requirements: requirements,
+        tools: requirements
+          ? requirements.split(/[,\n]/).map(function (s) { return s.trim(); }).filter(Boolean)
+          : ((exp && metaOf(exp).tools) || []),
+        theory: val('theory').trim(),
+        algorithm: val('algorithm').trim(),
+        procedure: (exp && metaOf(exp).procedure) || [],
+        expectedOutput: output,
+        result: val('result').trim()
+      };
+
+      var payload = { id: id, name: name, summary: summary, sections: sections, meta: metaObj, moduleId: val('module') };
+      if (exp) {
+        ['previewVideo', 'youtubeVideo', 'youtubeLink', 'githubLink'].forEach(function (k) {
+          if (exp[k] != null) payload[k] = exp[k];
+        });
+      }
+
+      var savePromise;
+      try {
+        savePromise = exp ? STORE.updateExperiment(exp.id, payload) : STORE.addExperiment(payload);
+      } catch (e) {
+        return fail((e && e.message) ? e.message : 'Could not save.');
+      }
+      if (!savePromise || typeof savePromise.then !== 'function') {
+        return fail('Could not save - the editable backend is not available.');
+      }
+      savePromise.then(function () {
+        closeModal();
+        showToast(exp ? 'Experiment updated' : 'Experiment added', 'success');
+        rerender();
+      }).catch(function (err) {
+        fail((err && err.message) ? err.message : 'Could not save.');
+      });
+      return true;
+    });
+  }
+
+  function handleExpAction(act, id) {
+    if (act === 'view') { location.hash = '#/experiment/' + id; return; }
+    if (act === 'edit' || act === 'delete') {
+      if (!isAdmin) { showToast('Only the administrator can manage content.', 'error'); return; }
+    }
+    if (act === 'edit') { openExperimentForm(id); return; }
+    if (act === 'delete') { confirmDeleteExperiment(id); }
+  }
+
+  function confirmDeleteExperiment(id) {
+    var exp = getExperiment(id);
+    if (!exp) return;
+    openModal(
+      '<div class="modal-head"><h2>🗑 Delete Experiment</h2>' +
+        '<button class="modal-x" type="button" data-close aria-label="Close">×</button></div>' +
+      '<div class="modal-body"><p class="confirm-text">Are you sure you want to delete <b>' + esc(exp.name) +
+        '</b> (Experiment ' + esc(exp.id) + ')? This cannot be undone.</p></div>' +
+      '<div class="modal-foot">' +
+        '<button class="btn-cancel" type="button" data-close>Cancel</button>' +
+        '<button class="btn-danger" id="confirm-delete" type="button">🗑 Delete</button>' +
+      '</div>'
+    );
+    var btn = $('#confirm-delete');
+    if (btn) btn.addEventListener('click', function () {
+      if (!isAdmin) { showToast('Only the administrator can delete content.', 'error'); return; }
+      if (!STORE) { showToast('The editable backend is not configured.', 'error'); return; }
+      STORE.deleteExperiment(id).then(function () {
+        closeModal();
+        showToast('Experiment deleted', 'success');
+        if (location.hash.indexOf('#/experiment/' + id) === 0) location.hash = '#/experiments';
+        else rerender();
+      }).catch(function (err) {
+        showToast((err && err.message) ? err.message : 'Could not delete.', 'error');
+      });
+    });
+  }
+
+  function openToolModal(s) {
+    var found = toolBySlug(s);
+    if (!found) return;
+    var t = found.tool;
+    openModal(
+      '<div class="modal-head"><h2>' + esc(t.icon || '') + ' ' + esc(t.name) + '</h2>' +
+        '<button class="modal-x" type="button" data-close aria-label="Close">×</button></div>' +
+      '<div class="modal-body">' +
+        '<span class="tool-tag">' + esc(found.category) + '</span>' +
+        '<p class="tool-detail-desc">' + esc(t.explanation) + '</p>' +
+        '<dl class="tool-meta">' +
+          '<div><dt>Main applications</dt><dd>' + esc(t.mainUse || '—') + '</dd></div>' +
+          '<div><dt>Example of use</dt><dd>' + esc(t.example || '—') + '</dd></div>' +
+        '</dl>' +
+      '</div>' +
+      '<div class="modal-foot">' +
+        (t.url ? '<a class="tool-link" href="' + esc(t.url) + '" target="_blank" rel="noopener noreferrer">📖 Official documentation ↗</a>' : '') +
+        '<button class="btn-cancel" type="button" data-close>Close</button>' +
+      '</div>'
+    );
+  }
+
+  function confirmResetData() {
+    openModal(
+      '<div class="modal-head"><h2>↺ Reset to defaults</h2>' +
+        '<button class="modal-x" type="button" data-close aria-label="Close">×</button></div>' +
+      '<div class="modal-body"><p class="confirm-text">This removes every experiment you added or edited in this browser ' +
+        'and restores the original experiments from data.js. Continue?</p></div>' +
+      '<div class="modal-foot">' +
+        '<button class="btn-cancel" type="button" data-close>Cancel</button>' +
+        '<button class="btn-danger" id="confirm-reset" type="button">Reset</button>' +
+      '</div>'
+    );
+    var b = $('#confirm-reset');
+    if (b) b.addEventListener('click', function () {
+      if (!isAdmin) { showToast('Only the administrator can reset content.', 'error'); return; }
+      if (STORE) {
+        STORE.resetAll().then(function () {
+          expSearch = ''; expModuleFilter = 'all';
+          closeModal();
+          showToast('Restored the default experiments', 'success');
+          rerender();
+        }).catch(function (err) {
+          showToast((err && err.message) ? err.message : 'Could not reset.', 'error');
+        });
+      }
+    });
+  }
+
+  /* one delegated click handler covers every View / Edit / Delete / Add control */
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+
+    var actBtn = t.closest('[data-act]');
+    if (actBtn) {
+      ev.preventDefault();
+      handleExpAction(actBtn.getAttribute('data-act'), actBtn.getAttribute('data-exp'));
       return;
     }
-    const link = event.target.closest("a[data-link]");
-    if (!link) return;
-    const href = link.getAttribute("href");
-    if (!href || href.charAt(0) !== "#") return;
-    event.preventDefault();
-    go(href);
+    var toolBtn = t.closest('[data-tool]');
+    if (toolBtn) { ev.preventDefault(); openToolModal(toolBtn.getAttribute('data-tool')); return; }
+
+    if (t.closest('#add-experiment') || t.closest('#quick-add')) { ev.preventDefault(); openExperimentForm(null); return; }
+    if (t.closest('#reset-data')) { ev.preventDefault(); confirmResetData(); return; }
+    if (t.closest('[data-close]')) { ev.preventDefault(); closeModal(); return; }
+    if (t.closest('#dslab-modal') && !t.closest('.modal')) { closeModal(); return; }
+
+    var card = t.closest('.exp-card');
+    if (card) { location.hash = '#/experiment/' + card.getAttribute('data-exp'); }
   });
 
-  window.addEventListener("hashchange", render);
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') {
+      var root = document.getElementById('dslab-modal');
+      if (root && !root.hidden) closeModal();
+    }
+  });
 
-  /* Keeps --topbar-h equal to the real rendered height of the sticky top bar,
-     so scroll-padding-top can never drift out of sync with the layout (it
-     changes as the nav wraps onto more lines on narrow screens). */
-  function syncTopbarHeight() {
-    const bar = $(".topbar");
-    if (!bar) return;
-    const h = Math.round(bar.getBoundingClientRect().height);
-    if (h > 0) document.documentElement.style.setProperty("--topbar-h", h + "px");
+  /* ============================================================
+     router
+     ============================================================ */
+  function documentTitle(label) {
+    var lab = 'Data Science Digital Library';
+    document.title = label ? label + ' · ' + lab : lab + ' | Mohan Babu University';
   }
-  window.addEventListener("resize", syncTopbarHeight);
-  window.addEventListener("load", syncTopbarHeight);
 
-  restoreStudentCard();
-  rebuildExperiments();
-  paintBranding();
-  initTheme();
-  render();
-  syncTopbarHeight();
+  function notFound() {
+    return '<section class="page"><div class="card empty-state" style="grid-column:auto">' +
+      '<b>Page not found.</b><p>Go back to the <a href="#/">home page</a>.</p></div></section>';
+  }
+
+  function setActiveNav(page) {
+    $$('.nav-link').forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-nav') === page);
+    });
+  }
+
+  function route() {
+    try {
+    closeMenu();
+    if (!LAB || !LAB.experiments) {
+      view().innerHTML = '<section class="page"><div class="card empty-state" style="grid-column:auto">' +
+        '<b>assets/js/data.js did not load.</b><p>Check that the file exists and refresh the page.</p></div></section>';
+      return;
+    }
+
+    var raw = location.hash.replace(/^#\/?/, '');
+    var parts = raw.split('/').filter(function (p) { return p !== ''; });
+    var html = '', wire = null, title = '', nav = 'home';
+
+    if (parts.length === 0) {
+      html = homeView(); wire = wireHome; title = ''; nav = 'home';
+    } else if (parts[0] === 'experiments') {
+      html = experimentsView(); wire = wireExperiments; nav = 'experiments'; title = 'Experiments';
+    } else if (parts[0] === 'experiment' && getExperiment(parts[1])) {
+      var e = getExperiment(parts[1]);
+      if (parts[2] === 'section') {
+        var s = getSection(e, parts[3]);
+        if (s) {
+          html = sectionView(e, s); wire = function () { wireSection(e, s); };
+          nav = 'experiments'; title = 'Experiment ' + e.id + ' · Section ' + s.letter;
+        } else html = notFound();
+      } else {
+        html = detailView(e); wire = function () { wireDetail(e); };
+        nav = 'experiments'; title = 'Experiment ' + e.id + ' · ' + e.name;
+      }
+    } else if (parts[0] === 'modules') {
+      html = modulesView(); nav = 'modules'; title = 'Modules';
+    } else if (parts[0] === 'module' && getModule(parts[1])) {
+      var m = getModule(parts[1]);
+      html = moduleView(m);
+      nav = 'modules'; title = 'Module ' + m.id + ' · ' + m.title;
+    } else if (parts[0] === 'material' && getMaterial(parts[1])) {
+      var mt = getMaterial(parts[1]);
+      if (parts[2] === 'full') {
+        html = materialReaderView(mt, null); wire = wireMaterialReader;
+        nav = 'modules'; title = 'Module ' + mt.id + ' · ' + mt.title;
+      } else if (parts[2]) {
+        var mc = getChapter(mt, parts[2]);
+        if (mc) {
+          html = materialReaderView(mt, mc); wire = wireMaterialReader;
+          nav = 'modules'; title = 'Module ' + mt.id + ' · Chapter ' + mc.n;
+        } else {
+          html = notFound();
+        }
+      } else {
+        html = materialView(mt);
+        nav = 'modules'; title = 'Module ' + mt.id + ' · ' + mt.title;
+      }
+    } else if (parts[0] === 'tools') {
+      var hl = parts[1] || '';
+      html = toolsView(); wire = function () { wireTools(hl); };
+      nav = 'tools'; title = 'Tools & Libraries';
+    } else if (parts[0] === 'resources') {
+      html = resourcesView(); wire = null;
+      nav = 'resources'; title = 'Resources';
+    } else if (parts[0] === 'projects') {
+      html = projectsView(); wire = null;
+      nav = 'projects'; title = 'Projects';
+    } else if (parts[0] === 'profile') {
+      html = profileView(); wire = wireProfile;
+      nav = 'profile'; title = 'Profile';
+    } else {
+      html = notFound();
+    }
+
+    var host = view();
+    host.innerHTML = html;
+    if (wire) wire();
+    fitLogos(host);
+    setActiveNav(nav);
+    documentTitle(title);
+    window.scrollTo(0, 0);
+    } catch (e) { console.error('ROUTE_ERROR', e && e.stack ? e.stack : e); throw e; }
+  }
+
+  function view() { return document.getElementById('view'); }
+
+  /* ---------------- chrome from data.js ---------------- */
+  function fillChrome() {
+    var b = (LAB && LAB.brand) || {};
+    var s = studentData();
+    setTxt('brand-lab', b.laboratory);
+    setTxt('nav-subject', 'Subject Code: ' + (b.subjectCode || '—'));
+    setTxt('foot-lab', b.laboratory);
+    setTxt('foot-note', 'Subject Code: ' + (b.subjectCode || '—') + (s.name ? '  ·  ' + s.name : ''));
+  }
+
+  /* ---------------- mobile menu ---------------- */
+  function toggleMenu() {
+    var nav = document.getElementById('topnav');
+    var btn = document.getElementById('hamburger');
+    if (!nav || !btn) return;
+    var open = nav.classList.toggle('open');
+    btn.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  }
+
+  function closeMenu() {
+    var nav = document.getElementById('topnav');
+    var btn = document.getElementById('hamburger');
+    if (nav) nav.classList.remove('open');
+    if (btn) { btn.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
+  }
+
+  /* ---------------- boot ---------------- */
+  /* WebP support check so the 3D hero layers always have a PNG fallback */
+  var WEBP_OK = (function () {
+    try {
+      var c = document.createElement('canvas');
+      return c.toDataURL('image/webp').indexOf('data:image/webp') === 0;
+    } catch (e) { return false; }
+  })();
+  var HERO_EXT = WEBP_OK ? 'webp' : 'png';
+
+  /* pause decorative 3D animations while the tab is in the background */
+  document.addEventListener('visibilitychange', function () {
+    document.documentElement.classList.toggle('is-paused', document.hidden);
+  });
+
+  var hamburger = document.getElementById('hamburger');
+  if (hamburger) hamburger.addEventListener('click', function (e) { e.stopPropagation(); toggleMenu(); });
+
+  var topnav = document.getElementById('topnav');
+  if (topnav) topnav.addEventListener('click', function (e) {
+    if (e.target.closest('.nav-link')) closeMenu();
+  });
+
+  document.addEventListener('click', function (ev) {
+    var suggest = document.getElementById('suggest');
+    if (suggest && !suggest.hidden && (!ev.target.closest || !ev.target.closest('.search-wrap'))) {
+      suggest.hidden = true; suggest.innerHTML = '';
+      var input = document.getElementById('search');
+      if (input) input.setAttribute('aria-expanded', 'false');
+    }
+    var nav = document.getElementById('topnav');
+    if (nav && nav.classList.contains('open') &&
+        (!ev.target.closest || !ev.target.closest('.site-header'))) {
+      closeMenu();
+    }
+  });
+
+  window.addEventListener('resize', function () {
+    if (window.innerWidth > 860) closeMenu();
+  });
+
+  /* ---------------- admin UI helpers ---------------- */
+  function updateAdminControls() {
+    var loginBtn = $('#admin-login-btn');
+    var dashBtn = $('#admin-dashboard-btn');
+    var logoutBtn = $('#admin-logout-btn');
+    if (loginBtn) loginBtn.hidden = !!isAdmin;
+    if (dashBtn) dashBtn.hidden = !isAdmin;
+    if (logoutBtn) logoutBtn.hidden = !isAdmin;
+  }
+
+  function wireAdminButtons() {
+    var loginBtn = $('#admin-login-btn');
+    if (loginBtn) loginBtn.addEventListener('click', openLoginModal);
+    var dashBtn = $('#admin-dashboard-btn');
+    if (dashBtn) dashBtn.addEventListener('click', openAdminDashboard);
+    var logoutBtn = $('#admin-logout-btn');
+    if (logoutBtn) logoutBtn.addEventListener('click', function () {
+      if (AUTH) {
+        AUTH.signOut().then(function () {
+          showToast('Signed out.', 'success');
+        }).catch(function (err) {
+          showToast((err && err.message) ? err.message : 'Could not sign out.', 'error');
+        });
+      }
+    });
+  }
+
+  function openLoginModal() {
+    if (!AUTH || !AUTH.isConfigured()) {
+      openModal(
+        '<div class="modal-head"><h2>Admin Login</h2>' +
+          '<button class="modal-x" type="button" data-close aria-label="Close">x</button></div>' +
+        '<div class="modal-body"><p class="confirm-text">Firebase is not configured yet. ' +
+          'Admin login is disabled until you add your Firebase web config to ' +
+          'assets/js/firebase-config.js and deploy the Firestore security rules.</p>' +
+          '<p class="form-note">See the Admin setup section of README.md for the exact steps.</p></div>' +
+        '<div class="modal-foot"><button class="btn-cancel" type="button" data-close>Close</button></div>'
+      );
+      return;
+    }
+    openModal(
+      '<form id="admin-login-form" novalidate>' +
+        '<div class="modal-head"><h2>Admin Login</h2>' +
+          '<button class="modal-x" type="button" data-close aria-label="Close">x</button></div>' +
+        '<div class="modal-body">' +
+          '<div class="form-field">' +
+            '<label for="admin-email">Email</label>' +
+            '<input class="form-input" id="admin-email" name="email" type="email" autocomplete="username" required>' +
+          '</div>' +
+          '<div class="form-field">' +
+            '<label for="admin-password">Password</label>' +
+            '<input class="form-input" id="admin-password" name="password" type="password" autocomplete="current-password" required>' +
+          '</div>' +
+          '<p class="form-error" id="admin-login-error" hidden></p>' +
+        '</div>' +
+        '<div class="modal-foot">' +
+          '<button class="btn-cancel" type="button" data-close>Cancel</button>' +
+          '<button class="btn-save" type="submit">Sign In</button>' +
+        '</div>' +
+      '</form>'
+    );
+    wireLoginForm();
+  }
+
+  function wireLoginForm() {
+    var form = $('#admin-login-form');
+    if (!form) return;
+    var err = $('#admin-login-error');
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var email = (form.querySelector('#admin-email') || {}).value || '';
+      var password = (form.querySelector('#admin-password') || {}).value || '';
+      if (err) err.hidden = true;
+      AUTH.signIn(email, password).then(function () {
+        closeModal();
+        showToast('Welcome, administrator.', 'success');
+        openAdminDashboard();
+      }).catch(function (e) {
+        if (err) {
+          err.textContent = (e && e.message) ? e.message : 'Sign-in failed.';
+          err.hidden = false;
+        }
+      });
+    });
+  }
+
+  function openAdminDashboard() {
+    if (!isAdmin) { showToast('Administrator sign-in required.', 'error'); return; }
+    var expCount = allExperiments().length;
+    var modCount = allModules().length;
+    var toolCount = (STORE && typeof STORE.toolCount === 'function') ? STORE.toolCount() : 0;
+    openModal(
+      '<div class="modal-head"><h2>Admin Dashboard</h2>' +
+        '<button class="modal-x" type="button" data-close aria-label="Close">x</button></div>' +
+      '<div class="modal-body">' +
+        '<div class="stat-row">' +
+          '<div class="card stat-card"><div class="stat-num">' + expCount + '</div><div class="stat-label">Experiments</div></div>' +
+          '<div class="card stat-card"><div class="stat-num">' + modCount + '</div><div class="stat-label">Modules</div></div>' +
+          '<div class="card stat-card"><div class="stat-num">' + toolCount + '</div><div class="stat-label">Tools</div></div>' +
+        '</div>' +
+        '<p class="confirm-text">Signed in as ' + esc((AUTH.email && AUTH.email()) || '') + '</p>' +
+        '<p class="form-note">Use the Add / Edit / Delete buttons throughout the site to manage content. Changes are saved to Firestore and visible to everyone.</p>' +
+      '</div>' +
+      '<div class="modal-foot">' +
+        '<button class="btn-reset" type="button" id="dash-reset">Reset All</button>' +
+        '<button class="btn-cancel" type="button" id="dash-add">Add Experiment</button>' +
+        '<button class="btn-danger" type="button" id="dash-logout">Logout</button>' +
+      '</div>'
+    );
+    var add = $('#dash-add');
+    if (add) add.addEventListener('click', function () { closeModal(); openExperimentForm(null); });
+    var reset = $('#dash-reset');
+    if (reset) reset.addEventListener('click', function () { closeModal(); confirmResetData(); });
+    var logout = $('#dash-logout');
+    if (logout) logout.addEventListener('click', function () {
+      if (AUTH) AUTH.signOut();
+      closeModal();
+    });
+  }
+
+  /* ---------------- boot ---------------- */
+  var AUTH_READY = false;
+  var STORE_READY = false;
+  function startBoot() {
+    if (!AUTH_READY || !STORE_READY) return;
+    updateAdminControls();
+    wireAdminButtons();
+    fillChrome();
+    fitLogos(document);
+    window.addEventListener('hashchange', route);
+    route();
+  }
+
+  if (AUTH) {
+    AUTH.init();
+    AUTH.onChange(function (admin) {
+      isAdmin = !!admin;
+      adminUser = (AUTH.user && AUTH.user()) ? AUTH.user() : null;
+      updateAdminControls();
+      try { route(); } catch (e) { }
+    });
+    AUTH.onReady(function () { AUTH_READY = true; startBoot(); });
+  } else {
+    AUTH_READY = true;
+  }
+
+  if (STORE) {
+    STORE.ready(function () { STORE_READY = true; startBoot(); });
+  } else {
+    STORE_READY = true;
+    startBoot();
+  }
 })();
